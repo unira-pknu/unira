@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "dataset": "sme",
+  "updated_at": "2026-11-29T11:27:42+09:00",
+  "items": {
+    "https://sme.pknu.ac.kr/sme/1871": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1871",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:10:55+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 10,
+      "name": "학과발전계획",
+      "updated_at": "2026-11-29T11:10:55+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1850": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1850",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:12:05+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 10,
+      "name": "교과과정",
+      "updated_at": "2026-11-29T11:12:05+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1851": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1851",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:12:49+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 7,
+      "name": "학사일정",
+      "updated_at": "2026-11-29T11:12:49+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1852": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1852",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:13:30+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 14,
+      "name": "전공시간표",
+      "updated_at": "2026-11-29T11:13:30+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1855": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1855",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:16:02+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 85,
+      "name": "취업게시판",
+      "updated_at": "2026-11-29T11:16:02+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1849": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1849",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:18:21+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 95,
+      "name": "공지사항",
+      "updated_at": "2026-11-29T11:18:21+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1848": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1848",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:18:40+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 7,
+      "name": "교육과정",
+      "updated_at": "2026-11-29T11:18:40+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/721": {
+      "source_id": "https://sme.pknu.ac.kr/sme/721",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:21:24+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 481,
+      "name": "공지사항",
+      "updated_at": "2026-11-29T11:21:24+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1856": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1856",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:22:47+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 25,
+      "name": "학부소식",
+      "updated_at": "2026-11-29T11:22:47+09:00"
+    },
+    "https://sme.pknu.ac.kr/sme/1857": {
+      "source_id": "https://sme.pknu.ac.kr/sme/1857",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T11:23:52+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 17,
+      "name": "자료실",
+      "updated_at": "2026-11-29T11:23:52+09:00"
+    }
+  }
+}
