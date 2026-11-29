@@ -107,6 +107,16 @@ def scope_reason(row: dict, task: SearchTask) -> str | None:
             if not document_lookup and context not in target.contexts and re.search(pattern, title):
                 return "different_program_context"
         syllabus = row.get("_syllabus") or m.get("source_dataset") == "pknu_syllabus" or m.get("rpc_name") == "match_pknu_syllabus_documents"
+        calendar = re.search(r"학사\s*일정", task.text)
+        department_location = (target.department_id and re.search(r"건물|사무실\s*위치|어디로\s*가", task.text)
+                               and not re.search(r"강의실|수업|강의시간", task.text))
+        if (calendar or department_location) and not re.search(r"(?:개설|교과목|과목|강의)\s*(?:목록|명단)|강의\s*계획서", task.text):
+            if syllabus or re.search(r"강의편람|개설\s*교과목", str(m.get("attachment_name") or "")):
+                return "different_document_purpose"
+        if calendar and task.conditions.year:
+            calendar_years = {int(year) for year in re.findall(r"(20\d{2})\s*학년도\s*학사\s*일정", title + "\n" + content)}
+            if calendar_years and task.conditions.year not in calendar_years:
+                return "different_document_year"
         if (syllabus and not row.get("_syllabus")
                 and re.search(r"전공\s*(?:필수|공통)|교육과정|교과과정|이수표", task.text)
                 and not re.search(r"강의계획서|담당\s*교수|학수번호|분반|평가", task.text)):

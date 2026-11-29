@@ -5,9 +5,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from app.query_plan import finish_plan, rule_plan, target_for
+from app.document_focus import menu_titles, tuition_row_key
+from app.query_plan import canonical_lookup_query, finish_plan, rule_plan, target_for
 from app.query_rewrite import plan_question
 from app.query_transform import transform_query
+from app.reviewed_campus_sources import matching_sources, source_rows
+from app.source_scope import scope_reason
 
 
 def planner(payload):
@@ -29,6 +32,128 @@ def test_regular_tuition_fields_use_one_scoped_query_without_model_rewrite():
     assert plan.queries == [question]
     assert len(plan.tasks) == 1
     client.chat.completions.create.assert_not_called()
+
+
+def test_tuition_installment_keeps_its_semester_and_skips_the_regular_fee_row():
+    question = "2026학년도 2학기 학부 이학계열 신입생이 등록금을 나눠서 내는 방법이 있나요?"
+    client = planner({"queries": ["2026학년도 2학기 등록금 안내"]})
+    plan = plan_question(openai_client=client, model="test", question=question, chat_history=[])
+    assert plan.queries == [question]
+    task = plan.tasks[0]
+    assert (task.conditions.year, task.conditions.term) == (2026, "2")
+    assert "등록금 분할납부" in transform_query(task.text)
+    assert not tuition_row_key(question)
+    assert not matching_sources(question)
+
+
+def test_combined_degree_wording_finds_the_general_guide():
+    question = "학부 전공과 달라도 석사까지 이어서 다니는 과정에 넣을 수 있어? 두 군데에 넣는 것도 돼?"
+    records = matching_sources(question)
+    assert [record["id"] for record in records] == ["combined_degree_other_major_and_duplicate_application"]
+
+
+def test_campus_menu_links_are_found_from_colloquial_questions():
+    assert "투어신청" in menu_titles("고등학교에서 대학 구경하면서 입시 얘기도 들으려는데 어디 번호로 연락해서 접수해?")
+    assert "기록물 기증 안내" in menu_titles("학교 기록관에 자료를 기부하면 어디에 보관해?")
+    assert "성적자율삭제" in menu_titles(transform_query("성적 빼기 신청이 승인된 과목의 평점 표기"))
+
+
+@pytest.mark.parametrize(("question", "department"), [
+    ("환경지질과학의 양민준 교수님은 어느 학교에서 박사를 했어?", "환경지질과학전공"),
+    ("패션디자인 김정미 교수님께 메일 보내고 싶은데 주소가 있어?", "패션디자인학과"),
+])
+def test_faculty_questions_resolve_a_unique_department_without_its_suffix(question, department):
+    target = target_for(question)
+    assert target.department == department
+    assert target.department_id
+
+
+def test_colloquial_primary_research_can_use_the_verified_full_profile():
+    question = "간호학과 김정수 교수님 상세 소개에서 주로 어떤 두 가지를 연구한다고 해?"
+    assert [record["id"] for record in matching_sources(question)] == ["kim_jeongsu_profile_primary_research"]
+
+
+def test_reviewed_exam_requirement_is_scoped_to_the_program_year_and_requested_fact():
+    assert [record["id"] for record in matching_sources("2027년 지역인재 7급 공무원 수습직원 준비할 때 꼭 봐야 하는 PSAT 종류가 뭐야?")] == [
+        "regional_talent_grade_7_psat_2027",
+    ]
+    assert not matching_sources("2028년 지역인재 7급 수습직원 PSAT은 무슨 유형이 필수야?")
+    assert not matching_sources("2027년 지역인재 7급 수습직원 PSAT 원서접수 마감은 언제야?")
+
+
+def test_abbreviated_date_keeps_the_verified_exchange_attachment():
+    question = "24년 여름에 인천대로 학점 들으러 가면 새 학번은 언제 받아?"
+    found = matching_sources(question)
+    assert [record["id"] for record in found] == ["incheon_university_summer_exchange_2024_student_number"]
+    task = finish_plan(rule_plan(question), question, [question]).tasks[0]
+    assert task.target.school == "인천대학교"
+    assert scope_reason(source_rows(question)[0], task) is None
+    assert not matching_sources("25년 여름 인천대로 학점 들으러 가면 새 학번은 언제 받아?")
+    assert transform_query("26년 전에 만들었던 규정") == "26년 전에 만들었던 규정"
+
+
+def test_colloquial_private_evaluation_status_refuses_the_lookup():
+    question = "이번 학기 내가 들은 수업들 평가 버튼을 눌러서 다 냈는지 지금 대신 알아봐 줘."
+    assert rule_plan(question).route == "refused"
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("컴퓨터공학과 전공필수 과목을 알려줘", "computer_engineering_required_courses_2026_guide"),
+    ("컴퓨터공학과 졸업요건", "computer_engineering_graduation_guide_by_cohort"),
+    ("성적장학금 신청 방법을 알려줘", "undergraduate_merit_scholarship_gpa_and_application"),
+    ("영어영문학과 사무실이 어디야?", "english_department_office_building"),
+    ("우리 성적장학금 신청 가능 학점이 얼마 이상이야?", "undergraduate_merit_scholarship_gpa_and_application"),
+    ("자연과학대학 소속 전공 목록을 알려줘", "college_of_natural_sciences_undergraduate_units"),
+    ("도서관 운영 시간 알려줘", "central_library_standard_opening_hours"),
+    ("대연캠퍼스 A12는 무슨 건물이야?", "daeyeon_a12_building_name"),
+])
+def test_reviewed_feedback_questions_select_the_official_document(question, expected):
+    plan = finish_plan(rule_plan(question), question, [question])
+    assert any(row["source_id"] == f"reviewed:{expected}" and scope_reason(row, plan.tasks[0]) is None
+               for row in source_rows(question))
+
+
+def test_reviewed_feedback_sources_respect_cohort_library_and_building_scope():
+    assert not matching_sources("2025학번 영어영문학부 졸업요건을 알려줘")
+    assert not matching_sources("2022학번 영어영문학부 편입생 졸업요건을 알려줘")
+    assert not matching_sources("성적장학금 신청에 필요한 이수학점은 얼마야?")
+    assert not matching_sources("오늘 시험기간 도서관 운영시간은 어떻게 돼?")
+    assert not matching_sources("대연캠퍼스 A120은 무슨 건물이야?")
+    assert not matching_sources("영어영문학과 건물이 어디야?")
+    assert not matching_sources("영어영문학과 몇 호관이야?")
+
+
+def test_english_graduation_and_merit_scholarship_keep_separate_evidence():
+    question = "22학번 영어영문학과 졸업요건 알려줘, 성적 장학금 어떻게 받는지 알려줘"
+    client = Mock()
+    plan = plan_question(openai_client=client, model="test", question=question, chat_history=[])
+    graduation, scholarship = plan.tasks
+    assert graduation.target.department_id == scholarship.target.department_id == "english"
+    assert graduation.target.admission_year == 2022
+    assert scholarship.target.admission_year is None
+    assert any(r["id"] == "english_graduation_2020_to_2024_regular_admissions" for r in matching_sources(graduation.text))
+    assert any(r["id"] == "english_merit_scholarship_application_example" for r in matching_sources(scholarship.text))
+    client.chat.completions.create.assert_not_called()
+
+
+def test_law_academic_calendar_cannot_turn_into_a_course_catalogue():
+    question = "법학과 관련 학사 일정 알려주세요"
+    task = finish_plan(rule_plan(question), question, ["법학과 개설 교과목 목록"]).tasks[0]
+    assert task.target.department_id == "pknulaw"
+    assert task.text == question
+    assert "학사일정" in menu_titles(transform_query(task.text))
+    calendar = {"title": "학사일정", "content": "2026학년도 학사일정: 제2학기 기말고사"}
+    assert scope_reason(calendar, task) is None
+    assert scope_reason({"title": "본수강신청 안내", "metadata": {"attachment_name": "강의편람.xlsx"}}, task) == "different_document_purpose"
+
+
+def test_lookup_preserves_shuttle_direction_and_admission_year():
+    reverse = "용당캠퍼스에서 대연캠퍼스행 셔틀버스 승차 장소가 어디예요?"
+    assert canonical_lookup_query(reverse) == "용당캠퍼스에서 대연캠퍼스로 가는 셔틀버스 탑승 장소"
+    later = "컴공 25학번 졸업학점은 얼마예요?"
+    assert canonical_lookup_query(later) == "컴퓨터공학전공 2025학년도 입학생 졸업소요학점"
+    assert canonical_lookup_query("대연캠퍼스에서 용당캠퍼스행 셔틀버스 탑승 장소와 막차 시간이 궁금해요") is None
+    assert canonical_lookup_query("컴공 24학번 전공필수 졸업학점은 얼마예요?") is None
 
 
 def test_unique_user_referent_resolves_but_multiple_referents_do_not():

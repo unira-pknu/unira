@@ -30,7 +30,7 @@ from .freshness import (
 )
 from . import department_focus, document_focus, title_anchor
 from .excerpts import _score, _search_terms
-from .query_transform import named_document_request
+from .query_transform import named_document_request, normalize_search_terms
 from .reranking import normalize_scores
 from .reviewed_campus_sources import source_rows as reviewed_campus_rows
 from .search_status import SearchResults, SearchUnavailable
@@ -418,6 +418,7 @@ def _lexical_fallback_query(query_text: str) -> str:
 
 
 _COMPOUND_LEXICAL_TOPICS = (
+    (r"등록금 분할납부", '분할납부 OR "분할 납부" OR 분납'),
     (r"졸업\s*사정", '졸업사정 OR "졸업 사정"'),
     (r"성적\s*자율\s*삭제", '자율삭제 OR "성적 자율삭제" OR "성적 자율 삭제"'),
     (r"사회\s*봉사|봉사.{0,10}(?:교양|학점)", '사회봉사 OR "사회 봉사" OR "봉사활동 학점"'),
@@ -454,8 +455,9 @@ def _lexical_query_text(
     largest chunk tables and blows the statement timeout. Drop any matched
     term that is itself a substring of another, more specific matched term.
     """
+    normalized_query = normalize_search_terms(query_text or "")
     compounds = [expression for pattern, expression in _COMPOUND_LEXICAL_TOPICS
-                 if re.search(pattern, query_text or "")]
+                 if re.search(pattern, normalized_query)]
     if compounds:
         return " OR ".join(compounds)
     specific_terms = [
@@ -1651,6 +1653,8 @@ def _focused_document_chunks(
                     continue
                 score += 100
             if document_focus.history_passage(content, query_text, title):
+                score += 100
+            if (cue := document_focus.passage_cue(query_text, title)) and cue.search(content):
                 score += 100
             if rpc_name == "match_rule_documents":
                 if re.search(r"정의|뜻|무엇", query_text) and re.search(r"제\s*\d+\s*조\s*\(정의\)|용어의 정의", content):

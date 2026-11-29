@@ -8,7 +8,7 @@ import re
 from typing import Callable, Iterable
 
 from .excerpts import _score, _search_terms
-from .document_focus import article_passage, history_passage, meal_facility, meal_passage, tuition_passage, tuition_row_key
+from .document_focus import article_passage, history_passage, meal_facility, meal_passage, passage_cue, tuition_passage, tuition_row_key
 from .faculty import faculty_card
 from .query_transform import normalize_search_terms
 
@@ -185,6 +185,8 @@ def select_evidence(content: str, *, question: str, target_chars: int, metadata:
         terms.update(("http", "://", ".ac.kr"))
     scores = [_score(normalize_search_terms(unit.text), terms) for unit in units]
     ranked = sorted(range(len(units)), key=lambda i: (-scores[i], i))
+    if cue := passage_cue(question, title):
+        ranked.sort(key=lambda i: not cue.search(units[i].text))
     best = ranked[0]
     chosen: set[int] = set()
 

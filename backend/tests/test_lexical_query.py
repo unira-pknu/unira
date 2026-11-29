@@ -11,6 +11,24 @@ def lexical(question):
 
 
 class LexicalFallbackTests(unittest.TestCase):
+    def test_voluntary_grade_deletion_uses_the_official_topic(self):
+        expected = '자율삭제 OR "성적 자율삭제" OR "성적 자율 삭제"'
+        for question in ("성적자율삭제 평점", "성적 빼기 신청한 과목", "학점 포기 기록"):
+            with self.subTest(question=question):
+                self.assertEqual(lexical(question), expected)
+
+    def test_tuition_installments_match_official_and_colloquial_labels(self):
+        for question in (
+            "등록금 분납 방법",
+            "등록금 분할 납부 방법",
+            "등록금을 나누어 내는 방법",
+            "학비를 여러 번에 나눠서 낼 수 있나요?",
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(lexical(question), '분할납부 OR "분할 납부" OR 분납')
+        self.assertEqual(lexical("등록금 납부 안내"), "등록금")
+        self.assertNotIn("분할납부", lexical("기숙사비를 나눠 내는 방법"))
+
     def test_specific_topics_do_not_fan_out_to_common_terms(self):
         for question, required, broad in (
             ("포털 앱에서 강의평가 메뉴가 어디예요?", "강의평가", "포털"),

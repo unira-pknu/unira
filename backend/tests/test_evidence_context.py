@@ -20,6 +20,19 @@ def test_specific_public_menu_titles_are_scoped_to_the_question():
     assert menu_titles("오늘 날씨 어때요?") == []
 
 
+def test_named_documents_keep_the_passage_for_the_requested_fact():
+    archive = ("기록관 기증자료의 보존 장소 문의 및 자료 접수는 본관에서 합니다.\n" * 10
+               + "기증자료는 전용 서고에 보존합니다.")
+    shown = select_evidence(archive, question="기록관 기증자료 보존 장소", target_chars=35,
+                            metadata={"doc_title": "기록물 기증 안내"})
+    assert "기증자료는 전용 서고에 보존합니다." in shown
+    rule = ("도서관 장서폐기 업무지침의 폐기 대상 자료입니다.\n" * 10
+            + "자료의 연간 폐기율은 연간 전체 장서의 100분의 7에 따른다.")
+    shown = select_evidence(rule, question="도서관 장서폐기 업무지침의 연간 폐기율", target_chars=35,
+                            metadata={"doc_title": "도서관 장서폐기 업무지침(제정 2024.05.28.)"})
+    assert "100분의 7" in shown
+
+
 def test_course_evaluation_menu_lookup_matches_navigation_and_respects_dated_notices():
     assert menu_titles("폰으로 강의평가 하려면 어디로 들어가요?") == ["강의평가"]
     assert menu_titles("휴대폰에서 수업 평가 어디서 해요?") == ["강의평가"]
@@ -81,6 +94,17 @@ def test_tuition_passage_preserves_the_requested_cohort_in_the_same_row():
     shown = select_evidence(" ".join((earlier, requested, later)), question=question, target_chars=20, metadata=metadata)
     assert shown == requested
     assert "3,000원" not in select_evidence(later, question=question, target_chars=20, metadata=metadata)
+
+
+def test_tuition_faq_selection_keeps_receipt_and_zero_registration_separate():
+    content = ("등록금 납부 확인서는 부경포털에서 출력할 수 있습니다.\n" * 8
+               + "등록금이 0원이라도 반드시 기간 내에 0원 등록을 해야 합니다.\n"
+               + "대학교육비(등록금)는 현금영수증 발행 제외 대상임.")
+    metadata = {"doc_title": "등록금 납부 Q&A"}
+    assert "현금영수증 발행 제외" in select_evidence(content, question="등록금을 내면 현금영수증을 끊어줘?",
+                                                     target_chars=24, metadata=metadata)
+    assert "0원 등록" in select_evidence(content, question="등록금이 0원이면 그냥 넘어가도 돼?",
+                                         target_chars=24, metadata=metadata)
 
 
 def test_late_application_passage_keeps_exception_and_required_documents():

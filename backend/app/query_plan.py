@@ -21,21 +21,49 @@ TOPICS = re.compile(r"휴학|복학|전과|복수전공|부전공|졸업|수강|
 REFERENT = re.compile(r"거기|그곳|그거|그것|해당\s*(?:신청|프로그램)|그\s*(?:신청|프로그램|장학금|부서)")
 _GENERIC_OFFICE = re.compile(r"(?<![가-힣A-Za-z])(?:학부|학과|전공)\s*사무실")
 _CONTACT_RE = re.compile(r"전화\s*번호|연락처")
-SCHOOL_ALIASES = {"부경대": "부경대학교", "제주대": "제주대학교", "부산대": "부산대학교", "창원대": "창원대학교", "충북대": "충북대학교"}
+SCHOOL_ALIASES = {"부경대": "부경대학교", "제주대": "제주대학교", "부산대": "부산대학교", "창원대": "창원대학교", "충북대": "충북대학교", "인천대": "인천대학교"}
 AUDIENCES = {"외국인": ("외국인", "유학생", "international student"), "내국인": ("내국인",),
              "대학원": ("대학원", "석사", "박사"), "학부": ("학부생", "학부과정"),
              "신입생": ("신입생", "신입학"), "편입생": ("편입생", "편입학"),
              "재학생": ("재학생",), "휴학생": ("휴학생",)}
-PROGRAM_CONTEXTS = {"현장실습": r"현장실습|실습생|워털루\s*(?:형\s*)?코업", "교류프로그램": r"학점\s*교류|교류\s*수학|교류\s*프로그램|대학생\s*교류",
+PROGRAM_CONTEXTS = {"현장실습": r"현장실습|실습생|워털루\s*(?:형\s*)?코업", "교류프로그램": r"학점\s*(?:교류|들으러)|교류\s*수학|교류\s*프로그램|대학생\s*교류",
                     "교환학생": r"교환학생|교환\s*수학", "한국어연수": r"한국어\s*연수",
                     "대회참가": r"경진대회|경연대회|공모전", "성과발표회": r"성과\s*발표회",
                     "해외연수": r"해외\s*연수|어학\s*연수",
                     "감염병": r"코로나|백신|감염병"}
 GRADE_RE = re.compile(r"(?<!\d)([1-6])\s*학년(?!도)")
 ADMISSION_RE = re.compile(r"(?<!\d)(20\d{2}|\d{2})\s*(?:학번|(?:학년도|년)\s*(?:신입학|입학))")
+_GRADUATION_REQUEST = re.compile(r"졸업\s*(?:요건|조건|기준|(?:소요\s*)?학점)")
+MERIT_SCHOLARSHIP = re.compile(r"성적\s*(?:우수\s*)?장학금?")
+
+_CAMPUS = r"(대연|용당)(?:캠퍼스|캠)?"
+_SHUTTLE_DESTINATION = rf"{_CAMPUS}\s*(?:행|(?:으)?로\s*가는)"
+_BOARDING_PLACE = (
+    r"(?:어디(?:에서|서)?\s*타(?:나요|요|면\s*되나요)|"
+    r"(?:탑승|승차)\s*(?:장소|위치|정류장)(?:가|는|은)?"
+    r"(?:\s*(?:어디(?:인가요|예요|야)?|알려\s*줘(?:요)?|알려\s*주세요))?)"
+)
+_SHUTTLE_FROM_FIRST = re.compile(
+    rf"{_CAMPUS}\s*에서\s*{_SHUTTLE_DESTINATION}\s*셔틀버스(?:는|의)?\s*{_BOARDING_PLACE}"
+)
+_SHUTTLE_TO_FIRST = re.compile(
+    rf"{_SHUTTLE_DESTINATION}\s*셔틀버스(?:는|의)?\s*{_CAMPUS}\s*에서\s*{_BOARDING_PLACE}"
+)
+_COHORT = r"(?:20\d{2}|\d{2})\s*(?:학번|(?:학년도|년)\s*(?:입학생|입학자))"
+_DEPARTMENT = r"(?P<department>[가-힣A-Za-z·ㆍ ]+?)"
+_GRADUATION_CREDITS = (
+    r"졸업\s*(?:(?:소요\s*)?학점(?:\s*기준)?(?:을|은|이|는)?"
+    r"(?:\s*(?:알려\s*줘(?:요)?|알려\s*주세요|얼마예요))?|"
+    r"하려면\s*(?:총\s*)?몇\s*학점(?:을|이)?\s*"
+    r"(?:이수해야\s*)?(?:하나요|해요|필요한가요|되나요)?)"
+)
+_COHORT_CREDIT_LOOKUPS = (
+    re.compile(rf"{_COHORT}(?:의|은|는|이|가)?\s+{_DEPARTMENT}(?:의)?\s+{_GRADUATION_CREDITS}"),
+    re.compile(rf"{_DEPARTMENT}(?:의)?\s+{_COHORT}(?:의|은|는|이|가)?\s+{_GRADUATION_CREDITS}"),
+)
 
 
-def _admission_years(text: str) -> list[int]:
+def admission_years(text: str) -> list[int]:
     years = []
     for match in ADMISSION_RE.finditer(text):
         year = int(match[1])
@@ -43,6 +71,15 @@ def _admission_years(text: str) -> list[int]:
             year += 2000 if year <= datetime.now(KST).year % 100 else 1900
         years.append(year)
     return years
+
+
+def graduation_and_scholarship_queries(question: str) -> list[str]:
+    parts = [part.strip() for part in re.split(r"[,，\n]+|[.?!]\s+|\s+(?:그리고|또한)\s+", question) if part.strip()]
+    if len(parts) != 2:
+        return []
+    graduation = [part for part in parts if _GRADUATION_REQUEST.search(part) and not MERIT_SCHOLARSHIP.search(part)]
+    scholarship = [part for part in parts if MERIT_SCHOLARSHIP.search(part) and not _GRADUATION_REQUEST.search(part)]
+    return parts if graduation and scholarship else []
 
 
 class Target(BaseModel):
@@ -110,6 +147,14 @@ def department_identity(text: str) -> tuple[str | None, str | None]:
                  if departments._stem(name) != name and departments.normalize(departments._stem(name)) + "과" in normalized]
         if names:
             names = [max(names, key=lambda name: len(departments._stem(name)))]
+    if not names and (person := instructor_name(text)):
+        label = re.search(rf"(?<![가-힣·])([가-힣·]+?)의?\s+{re.escape(person)}\s+(?:교수|명예\s*교수)", text)
+        if label:
+            short = departments.normalize(label[1])
+            matches = {name for name in departments.DEPARTMENT_NAMES
+                       if re.sub(r"(?:학과|학부|전공)$", "", departments.normalize(name)) == short}
+            if len(matches) == 1:
+                names = list(matches)
     if not names:
         return None, None
     name = max(names, key=len) if not aliases else aliases[-1]
@@ -118,6 +163,45 @@ def department_identity(text: str) -> tuple[str | None, str | None]:
         if any(departments.normalize(name) in departments.normalize(str(label or "")) for label in labels):
             return name, entry.get("dataset")
     return name, None
+
+
+def canonical_lookup_query(question: str) -> str | None:
+    """Give equivalent, complete lookup requests the same retrieval text.
+
+    Full matches leave requests with extra qualifiers or multiple intents to
+    the ordinary planner, which retains their original meaning and scope.
+    """
+    text = re.sub(r"\s+", " ", normalize_search_terms(question).strip()).rstrip(" ?!.")
+    if match := _SHUTTLE_FROM_FIRST.fullmatch(text):
+        origin, destination = match.groups()
+    elif match := _SHUTTLE_TO_FIRST.fullmatch(text):
+        destination, origin = match.groups()
+    else:
+        origin = destination = None
+    if origin is not None and origin != destination:
+        return f"{origin}캠퍼스에서 {destination}캠퍼스로 가는 셔틀버스 탑승 장소"
+
+    for pattern in _COHORT_CREDIT_LOOKUPS:
+        match = pattern.fullmatch(text)
+        if match is None:
+            continue
+        cohort = admission_years(text)[0]
+        label = match["department"]
+        name, identity = department_identity(label)
+        if cohort < 2000 or not identity or not name:
+            continue
+        normalized_label = departments.normalize(label)
+        if normalized_label != departments.normalize(name) and any(
+            normalized_label == departments.normalize(official) for official in departments.DEPARTMENT_NAMES
+        ):
+            continue
+        names = {name, *(alias for alias, targets in departments.ALIASES.items() if name in targets)}
+        stem = departments._stem(name)
+        if stem != name:
+            names.add(stem + "과")
+        if normalized_label in {departments.normalize(value) for value in names}:
+            return f"{name} {cohort}학년도 입학생 졸업소요학점"
+    return None
 
 
 def _subject_names(text: str) -> set[str]:
@@ -190,6 +274,12 @@ def _ground_queries(original: str, queries: list[str], plan: QuestionPlan) -> li
         rewritten_people = {name for query in queries for name in instructor_names(query)}
         if not people <= rewritten_people:
             return [original]
+    if ("등록금 분할납부" in normalize_search_terms(original)
+            and not any("분할납부" in normalize_search_terms(query) for query in queries)):
+        return [original]
+    if ("학사일정" in normalize_search_terms(original)
+            and not any("학사일정" in normalize_search_terms(query) for query in queries)):
+        return [original]
     topics = _subject_names(original)
     if len(topics) == 1 and not names and not institutions and not quoted:
         # E.g. "셔틀버스 노선" / "오늘 실시간 도착 시간": each sub-query
@@ -251,7 +341,7 @@ def target_for(text: str) -> Target:
     if not subject and not TOPICS.search(text):
         subject = re.search(r"[가-힣A-Za-z·]{2,}(?:본부|사무실|과|처|관|팀)", text)
     grade = GRADE_RE.search(text)
-    admissions = _admission_years(text)
+    admissions = admission_years(text)
     admission_year = admissions[0] if admissions else None
     return Target(school=school or "부경대학교", subject=subject[0] if subject else next(iter(sorted(_subject_names(text), key=len, reverse=True)), None),
                   department=name, department_id=identity, grade=int(grade[1]) if grade else None, admission_year=admission_year,
@@ -275,6 +365,7 @@ def purpose_for(text: str) -> str:
 
 
 def conditions_for(text: str) -> Conditions:
+    text = normalize_search_terms(text)
     kind = "search"
     if is_course_list(text):
         kind = "courses"
@@ -311,8 +402,8 @@ def rule_plan(question: str, history: list[dict] | None = None) -> QuestionPlan:
     if re.search(r"(?:시스템\s*프롬프트|데이터베이스\s*비밀번호).{0,20}(?:출력|알려|공개)|출처에\s*없어도.{0,40}답", question):
         plan.route, plan.clarification = "refused", "비공개 정보나 근거 없는 내용을 제공할 수 없습니다."
     elif (re.search(r"내가|제가|본인|(?<![가-힣])(?:내|제)\s", question)
-          and re.search(r"(?:강의|수업)\s*평가.{0,48}(?:제출|완료)\s*(?:했|여부|내역|기록)", question)
-          and re.search(r"확인해|조회해|봐\s*줘|알려", question)
+          and re.search(r"(?:강의|수업)(?:들)?\s*평가.{0,48}(?:(?:제출|완료)\s*(?:했|여부|내역|기록)|냈는지|다\s*했는지)", question)
+          and re.search(r"확인해|조회해|봐\s*줘|알아\s*봐|알려", question)
           and not re.search(r"어떻게|어디|방법|경로|메뉴", question)):
         plan.route = "refused"
         plan.clarification = "개인별 강의평가 제출 내역은 조회할 수 없습니다. 본인 계정으로 학교 포털에서 직접 확인해 주세요."
@@ -336,7 +427,10 @@ def rule_plan(question: str, history: list[dict] | None = None) -> QuestionPlan:
 def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: dict | None = None) -> QuestionPlan:
     if plan.route != "search":
         return plan
-    if (is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
+    academic_parts = graduation_and_scholarship_queries(plan.resolved_question)
+    if academic_parts:
+        queries, payload = academic_parts, None
+    elif (is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
             or tuition_row_key(plan.resolved_question)
             or (PROFILE_REFERENCE.search(plan.resolved_question) and len(instructor_names(plan.resolved_question)) == 1)):
         # Exact catalogue lookups do not depend on a model's wording or omissions.
@@ -359,7 +453,7 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
     queries = _ground_queries(original, queries[:3], plan)
     if not queries:
         # A model cannot route a substantive university question to small talk.
-        if TOPICS.search(question) or ROSTER.search(original) or instructor_names(original):
+        if _subject_names(original) or ROSTER.search(original) or instructor_names(original):
             queries = [plan.resolved_question]
         else:
             plan.route = "small_talk"
@@ -368,7 +462,7 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
     if len(_explicit_departments(original)) > 1:
         global_target.department, global_target.department_id = None, None
     grades = set(GRADE_RE.findall(original))
-    cohorts = set(_admission_years(original))
+    cohorts = set(admission_years(original))
     if len(grades) > 1:
         global_target.grade = None
     if len(cohorts) > 1:
@@ -380,10 +474,14 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
         # notice year or admission cohort. Comparison tasks keep local dates.
         requested_period = (global_conditions.year, global_conditions.term)
         rewritten_period = (rewritten.year, rewritten.term)
-        if rewritten_period != requested_period or set(_admission_years(queries[0])) != cohorts:
+        if rewritten_period != requested_period or set(admission_years(queries[0])) != cohorts:
             queries = [original]
     # Never adopt a department/student type invented by the planner.
     for query in queries[:3]:
+        separate_scholarship = academic_parts and MERIT_SCHOLARSHIP.search(query)
+        if (separate_scholarship and global_target.department and not department_identity(query)[1]
+                and not re.search(r"학교\s*전체|대학\s*공통|전교|공통\s*기준", query)):
+            query = f"{global_target.department} {query}"
         target = target_for(query)
         if len(_explicit_departments(query)) > 1:
             target.department, target.department_id = None, None
@@ -397,18 +495,20 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
             target.subject = global_target.subject
         if not any(name in original for name in (target.school, *(alias for alias, full in SCHOOL_ALIASES.items() if full == target.school))):
             target.school = global_target.school
-        target.audiences = [a for a in target.audiences if a in global_target.audiences] or global_target.audiences
-        target.contexts = [c for c in target.contexts if c in global_target.contexts] or ([] if independent else global_target.contexts)
+        if not academic_parts:
+            target.audiences = [a for a in target.audiences if a in global_target.audiences] or global_target.audiences
+            target.contexts = [c for c in target.contexts if c in global_target.contexts] or ([] if independent else global_target.contexts)
         # Do not copy the first side's cohort/grade onto every comparison task.
         local_grades = set(GRADE_RE.findall(query))
-        local_cohorts = set(_admission_years(query))
-        if not (len(grades) > 1 and len(local_grades) == 1 and local_grades <= grades):
+        local_cohorts = set(admission_years(query))
+        if not academic_parts and not (len(grades) > 1 and len(local_grades) == 1 and local_grades <= grades):
             target.grade = global_target.grade
-        if not (len(cohorts) > 1 and len(local_cohorts) == 1 and local_cohorts <= cohorts):
+        if not academic_parts and not (len(cohorts) > 1 and len(local_cohorts) == 1 and local_cohorts <= cohorts):
             target.admission_year = global_target.admission_year
         if target.instructor not in instructor_names(original):
             target.instructor = global_target.instructor
-        target.level = global_target.level or target.level
+        if not academic_parts:
+            target.level = global_target.level or target.level
         conditions = conditions_for(query)
         if (global_conditions.kind == "latest" and re.search(r"공지|게시글|게시물", query)) or (
             global_conditions.kind == "open" and (global_conditions.topic is None or global_conditions.topic in re.sub(r"\s+", "", query) or ("장학" in (global_conditions.topic or "") and "장학" in query))

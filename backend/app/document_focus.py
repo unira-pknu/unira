@@ -4,19 +4,27 @@ from __future__ import annotations
 
 import re
 
+from .query_transform import normalize_search_terms
+
 
 _CAMPUS_MENUS = (
     (r"시설.{0,14}(?:대관|빌리|빌릴)|(?:학교|대학).{0,8}시설.{0,8}(?:빌리|빌릴)", ("시설대관안내",)),
     (r"게시물\s*부착|포스터.{0,16}(?:붙|부착|검인)", ("게시물부착",)),
     (r"국제\s*학생증|\bISIC\b", ("국제학생증발급",)),
     (r"증명서.{0,18}(?:발급|뽑)|(?:무인|24시간).{0,12}발급기", ("제증명발급 안내",)),
-    (r"교내.{0,15}주차|주차.{0,12}(?:정기권|요금)", ("주차요금",)),
+    (r"교내.{0,15}주차|주차.{0,12}(?:정기권|요금)|정기\s*주차\s*권", ("주차요금",)),
     (r"백경이|뿌공이|교목|상징.{0,6}(?:나무|동물)", ("상징물",)),
     (r"역사\s*갤러리", ("부경대 역사갤러리",)),
+    (r"(?:캠퍼스|대학)\s*투어|고등학교.{0,42}(?:입시|입학).{0,24}(?:접수|신청|전화|연락)", ("투어신청",)),
+    (r"기록(?:관|물).{0,16}(?:기증|기부)|기증\s*자료.{0,16}(?:보존|보관)", ("기록물 기증 안내",)),
+    (r"부경\s*언론\s*사|종이\s*신문.{0,18}(?:발행|몇\s*번|나오)", ("부경언론사",)),
     (r"도서관.{0,15}(?:소개|운영\s*시설|구성)", ("도서관",)),
+    (r"학사\s*일정", ("학사일정",)),
     (r"체육진흥원", ("체육진흥원",)),
     (r"장애\s*학생\s*지원\s*센터", ("장애학생지원센터",)),
     (r"상대\s*평가|출석.{0,22}학점|학점.{0,22}출석", ("성적",)),
+    (r"성적자율삭제", ("성적자율삭제",)),
+    (r"(?:등록금|학비).{0,60}(?:현금\s*영수증|0\s*원|전액\s*감면)", ("등록금 납부 Q&A",)),
     (r"학적부|개명.{0,16}(?:이름|증빙|정정)", ("학적부기재사항",)),
     (r"사회\s*봉사|봉사.{0,10}(?:교양|학점)", ("사회봉사과목 이수안내",)),
     (r"재입학", ("재입학",)),
@@ -25,7 +33,9 @@ _CAMPUS_MENUS = (
     (r"(?:국내|타\s*대학).{0,15}학점\s*교류.{0,16}(?:지원|이수)", ("타대학 이수학점 인정안내",)),
 )
 _DEPARTMENT_MENUS = (
-    (r"연혁|정원|개명|이름.{0,10}바뀌|명칭.{0,8}변경|편제|개편|부임|신설|생겼",
+    (r"학사\s*일정", ("학사일정",)),
+    (r"(?:컴퓨터공학(?:과|부|전공)|컴공).{0,24}(?:전공\s*(?:필수|공통)|전필|교과\s*과정|교육\s*과정)", ("컴퓨터공학전공",)),
+    (r"연혁|학과.{0,8}역사|역사.{0,8}소개|정원|개명|이름.{0,10}바뀌|명칭.{0,8}변경|편제|개편|부임|신설|생겼",
      ("연혁", "학과연혁", "학과소개 및 입학관련 정보", "일반대학원 학과소개", "부경대학교 수산과학대학")),
     (r"사무실|(?:찾아)?오시는\s*길|(?:학과|전공|학부).{0,15}(?:전화|팩스|연락처)",
      ("오시는길", "오시는 길", "찾아오시는길", "찾아오시는 길", "찾아 오시는 길", "학과사무실", "전공사무실")),
@@ -46,6 +56,14 @@ _PORTAL_APP = re.compile(r"포털\s*앱")
 _MOBILE = re.compile(r"앱|모바일|(?:휴대|스마트|핸드)\s*폰|(?<![가-힣])폰")
 _FACULTY_FAMILY_RULE_TITLE = re.compile(r"교수.*자녀.*강의\s*수강.*성적\s*평가.*공정성")
 _EXPLICIT_RULE_VERSION = re.compile(r"(?<!\d)(?:19|20)\d{2}\s*(?:년|학년도|[.\-/]\s*\d)|개정판|시행일")
+_ARCHIVE_STORAGE = re.compile(r"기증\s*자료[^\n]{0,30}전용\s*서고")
+_LIBRARY_DISCARD_RATE = re.compile(r"연간\s*폐기율")
+_COURSE_SHARING_DEFINITION = re.compile(r"참여학부\s*\(과\)")
+_ENROLLED_STUDENT = re.compile(r"(?:당해|해당)\s*학기에\s*등록한")
+_ENROLLMENT_CERTIFICATE = re.compile(r"재학\s*증명서|다닌다는\s*증명서")
+_TUITION_RECEIPT = re.compile(r"현금\s*영수증\s*발행\s*제외")
+_ZERO_TUITION_REGISTRATION = re.compile(r"0\s*원이라도[^\n]{0,45}등록")
+_CORE_COURSE_ROW = re.compile(r"전공\s*공통\s*\|")
 
 
 def _course_evaluation_navigation(question: str) -> bool:
@@ -75,7 +93,13 @@ _HISTORY_ROW = re.compile(r"(?<!\S)((?:19|20)\d{2})\s*[.년]\s*(\d{1,2})\s*[.월
 
 
 def rule_title_pattern(question: str) -> str:
-    """Identify the named faculty-relative course rule before generic ranking."""
+    """Identify a specific repository rule before generic ranking."""
+    if re.search(r"도서관.{0,12}(?:장서|도서|책).{0,8}(?:폐기|처분)", question):
+        return "%도서관%장서%폐기%업무지침%"
+    if re.search(r"전공.{0,10}(?:교육과정|교과목|수업).{0,14}(?:공유|나눠\s*쓰|공동\s*활용)", question) and re.search(r"규정|지침|공유제", question):
+        return "%전공교육과정%공유제%지침%"
+    if _ENROLLMENT_CERTIFICATE.search(question) and re.search(r"규정|지침", question):
+        return "%학력증명서%발급%처리%지침%"
     if (_EXPLICIT_RULE_VERSION.search(question) or not re.search(r"자녀|부모", question)
             or not re.search(r"교수|부모의?\s*강의|부모님\s*강의", question)
             or not re.search(r"수강|필수\s*(?:교과)?과목|분반", question)):
@@ -121,8 +145,29 @@ def history_passage(content: str, question: str, title: str) -> str:
     return "\n".join(dict.fromkeys(passages))
 
 
+def passage_cue(question: str, title: str) -> re.Pattern | None:
+    """Identify the requested passage within a verified source title."""
+    if title == "기록물 기증 안내" and re.search(r"보존|보관", question):
+        return _ARCHIVE_STORAGE
+    if re.search(r"장서\s*폐기\s*업무\s*지침", title) and re.search(r"폐기율|퍼센트|비율|%", question):
+        return _LIBRARY_DISCARD_RATE
+    if re.search(r"전공교육과정\s*공유제", title) and re.search(r"정의|용어|명칭|뭐라고|무엇", question):
+        return _COURSE_SHARING_DEFINITION
+    if re.search(r"학력증명서\s*발급\s*처리", title) and _ENROLLMENT_CERTIFICATE.search(question) and re.search(r"대상|요건|조건|누가|등록|어떤", question):
+        return _ENROLLED_STUDENT
+    if "등록금 납부 Q&A" in title:
+        if re.search(r"현금\s*영수증", question):
+            return _TUITION_RECEIPT
+        if re.search(r"0\s*원|전액\s*감면", question):
+            return _ZERO_TUITION_REGISTRATION
+    if title == "컴퓨터공학전공" and re.search(r"전공\s*(?:필수|공통)|전필", question):
+        return _CORE_COURSE_ROW
+    return None
+
+
 def tuition_row_key(question: str) -> str:
     """Identify one regular-fee row only when the request supplies every key."""
+    question = normalize_search_terms(question)
     if not re.search(r"등록금|입학금|수업료", question) or re.search(r"분할\s*납부|분납|회차|학과별", question):
         return ""
     if set(re.findall(r"[가-힣]{2,}대학교", question)) - {"부경대학교", "국립부경대학교"}:

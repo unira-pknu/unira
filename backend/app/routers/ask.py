@@ -21,8 +21,9 @@ from ..evidence_context import supplement_neighbors
 from ..faculty import PERSON_FIELDS, PROFILE_FIELDS, profile_chunks
 from ..generation import generate_answer, generate_small_talk, stream_answer
 from ..query_rewrite import plan_question
-from ..query_plan import QuestionPlan, SearchTask, finish_plan, rule_plan
+from ..query_plan import QuestionPlan, SearchTask, canonical_lookup_query, finish_plan, rule_plan
 from ..notice_listing import list_notices
+from ..office_directory import lookup as office_lookup
 from ..source_scope import checked_rows, scope_reason
 from ..query_transform import transform_query
 from ..rate_limit import enforce_ask_rate_limit
@@ -293,7 +294,10 @@ def _retrieve(
     plan = plan or finish_plan(rule_plan(question, chat_history), question, sub_questions)
     if plan.route in {"clarification", "refused"}:
         return [{"_direct_answer": plan.clarification, "_answerable": False}], []
-    tasks = plan.tasks
+    tasks = [
+        task.model_copy(update={"text": query}) if (query := canonical_lookup_query(task.text)) else task
+        for task in plan.tasks
+    ]
     search_queries = [transform_query(task.text) or task.text for task in tasks]
     logger.info(
         "ask: user=%s question=%r sub_questions=%r search_queries=%r history_turns=%d",
@@ -312,6 +316,12 @@ def _retrieve(
         if request_trace is not None:
             health.trace = {"schema_version": 1, "tasks": task_traces, "request": request_trace.export()}
         return SearchResults(rows, channels=health.channels, failed_queries=health.failed_queries, trace=health.trace)
+
+    if office := office_lookup(plan.resolved_question or question):
+        if request_trace is not None:
+            request_trace.snapshot("office_directory", office.rows)
+        rows = [{"_direct_answer": office.answer, "_answerable": True}, *office.rows]
+        return finish_rows(rows), [_row_to_source(row) for row in office.rows]
 
     try:
         rows_by_query = [[] for _ in tasks]

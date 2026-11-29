@@ -21,7 +21,7 @@ PURPOSES = {
     "weekly": ("주차", "주별", "주간", "weekly"),
     "project": ("프로젝트", "project"),
     "language": ("강의언어", "강의 언어", "영어", "English"),
-    "offering": ("개설학", "개설 학과", "개설 전공", "학점", "이론", "실습"),
+    "offering": ("개설학", "개설 학과", "개설 전공", "학점", "이론", "실습", "수업형태", "대면", "비대면"),
     "consultation": ("상담시간", "상담 시간", "상담"),
     "classroom": ("강의실", "강의시간", "강의 시간", "수업시간", "수업 시간"),
 }
@@ -31,6 +31,13 @@ TRIGGER = re.compile(r"강의\s*계획서|선수\s*과목|주차별|주별\s*강
 # syllabus header fact, but "공용 강의실 대여" is not about a course, so such a
 # request is soft: when no course matches, the question goes to normal search.
 CLASS_FACT = re.compile(r"강의실|(?:강의|수업)\s*(?:시간|요일)")
+_SPOKEN_COURSE_TERM = re.compile(
+    r"(?<!\d)(20\d{2}|\d{2})[ \t]*(?:학년도|년)[ \t]*"
+    r"(?:(?P<first>[1첫][ \t]*학기|봄(?:[ \t]*학기)?)|2[ \t]*학기|둘째[ \t]*학기|가을(?:[ \t]*학기)?)"
+    r"(?=$|[\s,.)])"
+)
+_CLASSROOM_QUESTION = re.compile(r"(?:수업|강의).{0,12}어디서\s*(?:들|해)|어디서\s*(?:수업|강의)")
+_EXAM_QUESTION = re.compile(r"중간\s*시험|마지막\s*시험|최종\s*점수")
 # A classroom/time question across a few sections of one term lists them all
 # instead of asking which section (102·103분반 of the same professor).
 CLASS_FACT_SECTIONS = 4
@@ -87,6 +94,10 @@ def extract_request(question: str, history: list[dict] | None = None) -> CourseR
     if not listing and not identified and not TRIGGER.search(question) and not soft and not (previous and re.search(r"학기|분반|그\s*(?:수업|과목)|교수|교재|평가", question)):
         return None
     purposes = tuple(key for key, words in PURPOSES.items() if any(word.casefold() in question.casefold() for word in words))
+    if identified and "classroom" not in purposes and _CLASSROOM_QUESTION.search(question):
+        purposes += ("classroom",)
+    if identified and "assessment" not in purposes and _EXAM_QUESTION.search(question):
+        purposes += ("assessment",)
     if re.search(r"몇\s*주\s*차|몇\s*주째", question) and "weekly" not in purposes:
         purposes += ("weekly",)
     year_match = re.search(r"(?<!\d)(20\d{2})(?!\d)(?:\s*(?:학년도|년))?", question)
@@ -106,6 +117,14 @@ def extract_request(question: str, history: list[dict] | None = None) -> CourseR
     short_term = re.search(r"20\d{2}\s*[-/]\s*([12])(?!\d)(?:\s*학기)?", question)
     if not term and short_term:
         term = short_term[1]
+    spoken_term = _SPOKEN_COURSE_TERM.search(question) if identified else None
+    if spoken_term:
+        spoken_year = int(spoken_term[1])
+        if spoken_year < 100:
+            spoken_year += 2000
+        if year is None or year == spoken_year:
+            year = spoken_year
+            term = term or ("1" if spoken_term["first"] else "2")
     section = SECTION.search(question)
     pair = COURSE_PAIR.search(question)
     code = COURSE_CODE.search(question) or (BARE_COURSE_CODE.search(question) if section and not pair else None)
@@ -131,7 +150,7 @@ def extract_request(question: str, history: list[dict] | None = None) -> CourseR
                              all_levels=level is None and bool(re.search(r"(?:전체|모든)\s*과정|학부.{0,5}대학원.{0,5}(?:모두|전체)|과정\s*상관없", question)),
                              limit=max(1, min(20, int(count[1]))) if count else None)
     cleaned = question
-    for match in (pair, short_term, year_match, term_match, section, code, department):
+    for match in (pair, short_term, spoken_term, year_match, term_match, section, code, department):
         if match:
             cleaned = cleaned.replace(match[0], " ")
     if instructor and staff:

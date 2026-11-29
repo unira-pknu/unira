@@ -6,7 +6,7 @@ from datetime import date
 
 from . import department_focus as departments
 from .grounding import unsupported_numbers
-from .query_plan import department_catalog, target_for
+from .query_plan import MERIT_SCHOLARSHIP, department_catalog, graduation_and_scholarship_queries, target_for
 
 _CITATION = re.compile(r"\[(\d+)\]")
 _PERIOD = re.compile(
@@ -14,6 +14,14 @@ _PERIOD = re.compile(
     r"(?:\([월화수목금토일]\))?\s*(?:부터|~|∼|～)\s*"
     r"(?:(20\d{2})\s*[년./-]\s*)?(\d{1,2})\s*[월./-]\s*(\d{1,2})\s*[일.]?"
 )
+
+
+def cited_rows(text: str, rows: list[dict]) -> list[dict]:
+    return [rows[int(index) - 1] for index in _CITATION.findall(text) if 1 <= int(index) <= len(rows)]
+
+
+def scholarship_rows(rows: list[dict]) -> bool:
+    return bool(rows) and all(MERIT_SCHOLARSHIP.search((row.get("metadata") or {}).get("request_query") or "") for row in rows)
 
 
 def _publisher_names(row: dict) -> list[str]:
@@ -31,11 +39,11 @@ def _mentions_cohort(text: str, year: int) -> bool:
     # A posting/amendment date is not an admission cohort. Only explicit
     # cohort labels/ranges count; do not infer coverage from a newer document.
     pattern = re.compile(r"(?<!\d)(20\d{2}|\d{2})\s*(학번|학년도|년)?\s*"
-                         r"(?:(?:~|∼|～|[-–])\s*(20\d{2}|\d{2})\s*(?:학번|학년도|년)?\s*)?"
+                         r"(?:(?:~|∼|～|[-–])\s*(20\d{2}|\d{2})\s*(학번|학년도|년)?\s*)?"
                          r"(이후|이전|이상|이하|부터|까지)?\s*(입학[생자]?|신입[생학])?")
     for match in pattern.finditer(text):
-        first, unit, last, direction, admitted = match.groups()
-        if unit != "학번" and not admitted:
+        first, unit, last, last_unit, direction, admitted = match.groups()
+        if "학번" not in (unit, last_unit) and not admitted:
             continue
         def full(value):
             number = int(value)
@@ -61,19 +69,29 @@ def scope_problems(answer: str, rows: list[dict], question: str, *, today: date)
     graduation = "졸업" in question and bool(re.search(r"학점|요건|기준", question))
     unscoped_graduation = (graduation and not target.department
                            and not any(((r.get("metadata") or {}).get("validated_target") or {}).get("department") for r in rows))
-    all_cited = [rows[int(n)-1] for n in _CITATION.findall(answer) if 1 <= int(n) <= len(rows)]
+    all_cited = cited_rows(answer, rows)
+    sentences = re.split(r"\n+|(?<=[^\d][.!?])\s+(?=[^\d\s])", answer)
+    mixed = bool(graduation_and_scholarship_queries(question))
     if graduation and target.admission_year and re.search(r"\d+\s*학점", answer):
-        texts = [str(row.get("content") or "") for row in all_cited]
-        cohort_texts = [text for text in texts if _mentions_cohort(text, target.admission_year)]
-        credits = re.findall(r"\d+\s*학점", answer)
+        segments = sentences if mixed else [answer]
         # A common guide naming "22학번 이후" and a separate 2025 curriculum
         # table containing 132 must not jointly become a 2024-cohort total.
-        if not cohort_texts or any(unsupported_numbers(credit, cohort_texts) for credit in credits):
-            problems.append(f"질문은 {target.admission_year}학년도 입학생 기준이지만 인용 본문에 해당 입학연도의 적용 근거가 없습니다. "
-                            "그 학생의 졸업학점을 확정하지 말고, 확인되는 공통 정보와 해당 학번 기준 미확인을 구분하세요")
+        for segment in segments:
+            credits = re.findall(r"\d+\s*학점", segment)
+            if not credits:
+                continue
+            local_cited = cited_rows(segment, rows)
+            if mixed and scholarship_rows(local_cited) and not re.search(r"졸업", segment):
+                continue
+            texts = [str(row.get("content") or "") for row in (local_cited or all_cited)]
+            cohort_texts = [text for text in texts if _mentions_cohort(text, target.admission_year)]
+            if not cohort_texts or any(unsupported_numbers(credit, cohort_texts) for credit in credits):
+                problems.append(f"질문은 {target.admission_year}학년도 입학생 기준이지만 인용 본문에 해당 입학연도의 적용 근거가 없습니다. "
+                                "그 학생의 졸업학점을 확정하지 말고, 확인되는 공통 정보와 해당 학번 기준 미확인을 구분하세요")
+                break
     # A dotted date's final day ("27. 가능합니다") is not a sentence end.
-    for sentence in re.split(r"\n+|(?<=[^\d][.!?])\s+(?=[^\d\s])", answer):
-        cited = [rows[int(n)-1] for n in _CITATION.findall(sentence) if 1 <= int(n) <= len(rows)] or all_cited
+    for sentence in sentences:
+        cited = cited_rows(sentence, rows) or all_cited
         if unscoped_graduation and re.search(r"\d+\s*학점", sentence) and cited:
             publishers = [_publisher_names(row) for row in cited]
             # Unknown/common sources must not be guessed to be department-only.
@@ -106,4 +124,8 @@ def scope_fallback(question: str) -> str:
                 "소속 전공의 해당 입학연도 졸업요건 안내에서 확인이 필요합니다.")
     if "졸업" in question and not target.department:
         return "졸업학점은 학과·전공과 입학연도에 따라 달라집니다. 소속 학과·전공과 입학연도를 알려주세요."
+    if "졸업" in question:
+        return f"{target.department}의 졸업요건 확인에 필요한 입학연도 또는 학번을 알려주세요."
+    if MERIT_SCHOLARSHIP.search(question):
+        return "성적우수장학금의 세부 신청 절차나 적용 기준은 소속 학부·학과의 해당 학기 공지를 확인해 주세요."
     return "자료에서 현재 신청 가능한 기간을 확인하지 못했습니다. 최신 공지의 대상 학기와 신청 기간을 확인해야 합니다."

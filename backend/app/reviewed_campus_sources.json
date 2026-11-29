@@ -1,5 +1,464 @@
 [
   {
+    "id": "computer_engineering_required_courses_2026_guide",
+    "also_years": [
+      2026
+    ],
+    "terms": [
+      [
+        "컴공",
+        "컴퓨터공학과",
+        "컴퓨터공학부",
+        "컴퓨터공학전공"
+      ],
+      [
+        "전공필수",
+        "전공공통",
+        "전필"
+      ]
+    ],
+    "exclude_terms": [
+      "이수면제",
+      "경과조치",
+      "편입",
+      "복수전공",
+      "부전공",
+      "전과",
+      "학번",
+      "과목추가",
+      "과목폐지",
+      "졸업소요학점",
+      "인공지능전공"
+    ],
+    "answer": "컴퓨터공학전공 2026학년도 교육과정표의 전공공통은 1학년 프로그래밍기초2, 2학년 객체지향프로그래밍·자료구조·컴퓨터네트워크·컴퓨터구조·오픈소스소프트웨어, 3학년 데이터베이스·운영체제, 4학년 캡스톤디자인Ⅰ·Ⅱ(합계 28학점)입니다. 표에 적용되는 개인별 필수과목은 입학연도와 실제 이수 학년·학기, 학적에 따라 따로 확인해야 합니다.",
+    "source": {
+      "title": "컴퓨터공학전공",
+      "url": "https://ce.pknu.ac.kr/ce/1808",
+      "dataset": "ce",
+      "published_at": null,
+      "capture_path": "files/department/정보융합대학/컴퓨터·인공지능공학부/ce/output/json/학사안내/1617de630cbee8c6.json",
+      "capture_sha256": "ed6d6c59e20b3c56b5440751a243eca4f86d0a5b748d8114b646e9b286cd8f0a",
+      "preprocessed_path": "preprocessed/ce/json/학사안내/1617de630cbee8c6.json"
+    }
+  },
+  {
+    "id": "computer_engineering_graduation_guide_by_cohort",
+    "terms": [
+      [
+        "컴공",
+        "컴퓨터공학과",
+        "컴퓨터공학부",
+        "컴퓨터공학전공",
+        "컴퓨터인공지능공학부"
+      ],
+      [
+        "졸업요건",
+        "졸업조건",
+        "졸업기준",
+        "졸업학점"
+      ]
+    ],
+    "exclude_terms": [
+      "학번",
+      "편입",
+      "복수전공",
+      "부전공",
+      "전과",
+      "외국인",
+      "유학생",
+      "인공지능전공"
+    ],
+    "answer": "컴퓨터·인공지능공학부 졸업요건 안내의 2020학번 이후 기준은 총 132학점, 교양 최소 40학점, 전공 81학점, 자유선택 등 11학점입니다. 2013~2019학번 표는 총 132학점, 교양 최대 42학점, 전공 81학점, 자유선택 등 9학점으로 구분합니다. 졸업자격인증 안내에는 주전공의 캡스톤디자인Ⅰ·Ⅱ가 기재되어 있으며 2026학번 추가 인증기준은 적용 예정 사항으로 표시되어 있습니다. 개인에게 적용되는 기준을 확인하려면 입학연도와 편입·전과 등 학적을 확인해야 합니다.",
+    "source": {
+      "title": "졸업요건",
+      "url": "https://ce.pknu.ac.kr/ce/2889",
+      "dataset": "ce",
+      "published_at": null,
+      "capture_path": "files/department/정보융합대학/컴퓨터·인공지능공학부/ce/output/json/학사안내/e18d68d1b79aa0c5.json",
+      "capture_sha256": "b6a6a717fe580214aa044448630f2d0c6daa9a9ee02081805403d00bd873fcdd",
+      "preprocessed_path": "preprocessed/ce/json/학사안내/e18d68d1b79aa0c5.json"
+    }
+  },
+  {
+    "id": "english_graduation_2020_to_2024_regular_admissions",
+    "admission_range": [
+      2020,
+      2024
+    ],
+    "terms": [
+      [
+        "영어영문학과",
+        "영어영문학부",
+        "영어영문학전공"
+      ],
+      [
+        "졸업요건",
+        "졸업조건",
+        "졸업기준",
+        "졸업학점",
+        "졸업자격"
+      ]
+    ],
+    "exclude_terms": [
+      "편입",
+      "전과",
+      "복수전공",
+      "부전공",
+      "외국인",
+      "유학생",
+      "비교"
+    ],
+    "answer": "영어영문학부의 2026년 1월 20일 졸업요건 첨부표에서 2020~2024학번 일반 입학생의 졸업소요학점은 총 132학점이며, 전 학년 평점평균이 2.0 이상이어야 합니다. 전공 75학점과 자유 17학점은 총 졸업학점에 포함됩니다. 2017~2024학번 전공공통 과목은 영문학개론·영어학개론·중급영어회화2·중급영작문2·미국학입문입니다. 졸업자격인증은 해당 학번의 회화·작문 교과목 6개 이수 또는 공인 영어성적 제출 중 하나입니다. 공인성적 기준은 TOEIC 760점, TOEFL iBT 80점, IELTS 6.0점, TEPS 670점, NEW TEPS 370점 중 한 가지 기준 이상입니다.",
+    "source": {
+      "title": "[영어영문학부] ★★ 졸업요건 및 졸업자격인증제(첨부파일도 꼭 확인)",
+      "url": "https://english.pknu.ac.kr/english/3936?action=view&no=9930417",
+      "dataset": "english",
+      "published_at": "2020-03-05T00:00:00+09:00",
+      "capture_path": "files/department/인문사회과학대학/영어영문학부/english/output/files/공지사항/84b753c33b58b0d6/영어영문학부 졸업요건 및 졸업자격인증제(26.01.20).pdf",
+      "capture_sha256": "665e6ee6399687c3b2453bc2e726f425c4cdd3d482c935fa9cf20689dcab934e",
+      "preprocessed_path": "preprocessed/english/files/pdf/공지사항/84b753c33b58b0d6/영어영문학부 졸업요건 및 졸업자격인증제(26.01.20).json",
+      "attachment": {
+        "name": "영어영문학부 졸업요건 및 졸업자격인증제(26.01.20).pdf",
+        "url": "https://english.pknu.ac.kr/boardDownload.do?no=7992341"
+      }
+    }
+  },
+  {
+    "id": "english_merit_scholarship_application_example",
+    "terms": [
+      [
+        "영어영문학과",
+        "영어영문학부",
+        "영어영문학전공"
+      ],
+      [
+        "성적장학금",
+        "성적장학",
+        "성적우수장학"
+      ],
+      [
+        "신청",
+        "어떻게",
+        "받는",
+        "제출",
+        "선발"
+      ]
+    ],
+    "exclude_terms": [
+      "현재",
+      "지금",
+      "오늘",
+      "이번학기",
+      "다음학기",
+      "지난학기",
+      "편입",
+      "외국인",
+      "유학생"
+    ],
+    "answer": "영어영문학부는 성적우수장학금 제출 시기를 매 학기 공지합니다. 2026학년도 2학기 공지 사례에서는 공인어학성적표를 이메일로 제출하고, 해당하는 경우 비교과 이수증 또는 수료증도 냈습니다. 해당 학기 학교 성적표는 제출 대상이 아니었습니다. 당시 반영 비율은 학기성적 50%, 공인 영어시험성적 45%, 비교과 참여 5%였으며, 2026년 7월 1~10일 접수는 종료된 과거 일정입니다. 실제 제출서류와 기간은 신청하려는 학기의 학부 공지에서 확인해야 합니다.",
+    "source": {
+      "title": "[영어영문학부] 2026-2학기 성적우수장학금 및 2026-1학기 공인어학시험 응시료 지원사업(7/1~7/10)",
+      "url": "https://english.pknu.ac.kr/english/3936?action=view&no=9989315",
+      "dataset": "english",
+      "published_at": "2026-06-05T00:00:00+09:00",
+      "capture_path": "files/department/인문사회과학대학/영어영문학부/english/output/json/공지사항/b9a27bc1492e6350.json",
+      "capture_sha256": "e216bcd9b3854d888c4d6236e1f0b25ec277eb056c4510252811741b2e0062e3",
+      "preprocessed_path": "preprocessed/english/json/공지사항/b9a27bc1492e6350.json"
+    }
+  },
+  {
+    "id": "undergraduate_merit_scholarship_gpa_and_application",
+    "terms": [
+      [
+        "성적장학금",
+        "성적장학",
+        "성적우수장학"
+      ],
+      [
+        "평점",
+        "학점",
+        "신청",
+        "성적기준",
+        "어떻게",
+        "선발",
+        "받는",
+        "받으려면"
+      ]
+    ],
+    "exclude_terms": [
+      "대학원",
+      "신입생",
+      "편입생",
+      "입학성적",
+      "이수학점",
+      "수강학점",
+      "최소이수",
+      "몇학점이수",
+      "학점수",
+      "재수강",
+      "계절학기성적",
+      "장학금액",
+      "받았는지"
+    ],
+    "answer": "학부 재학생 성적우수장학금은 계절학기를 제외한 직전 학기 평점평균 3.0 이상인 학생 중에서 소속 학부·학과가 배정 인원과 자체 기준에 따라 선발합니다. 3.0은 평점 기준이며, 실제 선발선이나 수혜 보장이 아닙니다. 신청 또는 별도 서류 제출이 필요한지는 해당 학기의 소속 학부·학과 공지를 확인해야 합니다.",
+    "source": {
+      "title": "교내장학",
+      "url": "https://www.pknu.ac.kr/main/306",
+      "dataset": "pknu_student_life",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사정보/json/pages/cad0f5b09812.json",
+      "capture_sha256": "a42dbb6522feb3df0035e2716612b779df2a57b4a0f06f40bc1523b343e579b5",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사정보/pages/cad0f5b09812.json"
+    }
+  },
+  {
+    "id": "english_department_office_building",
+    "terms": [
+      [
+        "영어영문학과",
+        "영어영문학부",
+        "영어영문학전공"
+      ],
+      [
+        "사무실",
+        "호실",
+        "호수",
+        "몇호"
+      ],
+      [
+        "어디",
+        "위치",
+        "찾아가",
+        "건물",
+        "호실",
+        "호수",
+        "몇호"
+      ]
+    ],
+    "exclude_terms": [
+      "강의실",
+      "강의시간",
+      "수업시간",
+      "몇호관",
+      "졸업",
+      "성적장학",
+      "성적우수장학",
+      "신청서",
+      "교수",
+      "용당"
+    ],
+    "answer": "영어영문학부 사무실은 대연캠퍼스 인문사회경영관(C25) 인문사회과학동 10층 1027호입니다. 대연캠퍼스 공식 건물 안내에서 1027호를 영어영문학부 사무실로 표시합니다.",
+    "source": {
+      "title": "대연캠퍼스 건물 안내",
+      "url": "https://www.pknu.ac.kr/main/133",
+      "dataset": "pknu_main",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학소개/캠퍼스안내/캠퍼스맵/json/pages/main_133.json",
+      "capture_sha256": "75d0dd83f0b05c4d6bf583f42bf788abeaaed2cc0eac17677aa81e071f0296b6",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학소개/캠퍼스안내/캠퍼스맵/pages/main_133.json"
+    }
+  },
+  {
+    "id": "college_of_natural_sciences_undergraduate_units",
+    "schools": ["자과대"],
+    "terms": [
+      [
+        "자연과학대학",
+        "자과대"
+      ],
+      [
+        "소속",
+        "목록",
+        "구성",
+        "어떤",
+        "뭐가",
+        "있는학과"
+      ],
+      [
+        "학과",
+        "전공",
+        "학부"
+      ]
+    ],
+    "exclude_terms": [
+      "대학원",
+      "자연과학계열",
+      "과목목록",
+      "교과목목록",
+      "학과사무실",
+      "편입모집"
+    ],
+    "answer": "국립부경대학교 자연과학대학의 공식 소개에는 응용수학과, 물리학과, 화학과, 미생물학과, 간호학과, 과학컴퓨팅학과와 자연과학대학 자유전공학부가 학부 및 학과로 나열되어 있습니다.",
+    "source": {
+      "title": "자연과학대학",
+      "url": "https://www.pknu.ac.kr/main/61",
+      "dataset": "pknu_main",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학_대학원/대학(학부)/자연과학대학/json/pages/main_61.json",
+      "capture_sha256": "803c0d1538ee830c301fb19d4bbc3526bf5c7e93e377387ba1eadc6d0958f7fe",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학_대학원/대학(학부)/자연과학대학/pages/main_61.json"
+    }
+  },
+  {
+    "id": "central_library_standard_opening_hours",
+    "terms": [
+      [
+        "도서관"
+      ],
+      [
+        "운영시간",
+        "이용시간",
+        "개관시간",
+        "개방시간",
+        "열람시간",
+        "몇시에열",
+        "몇시에닫",
+        "몇시까지"
+      ]
+    ],
+    "exclude_terms": [
+      "핵심역량",
+      "공학도서관",
+      "건축도서관",
+      "청운관",
+      "용당",
+      "시험기간",
+      "지금",
+      "오늘",
+      "내일",
+      "임시",
+      "연장",
+      "좌석",
+      "실시간",
+      "24시간",
+      "서부",
+      "다른대학"
+    ],
+    "answer": "2026년 6월 10일 개정 도서관 운영세칙 별표 1의 중앙도서관 기준입니다. 자료실은 학기 중 평일 09:00~19:00·토요일 09:00~13:00, 방학 중 평일 09:00~18:00·토요일 휴관이며, 일요일은 휴관합니다. 일반열람실은 07:00~23:00입니다. 설·추석 당일은 휴관하고 별도 운영 공지에 따라 시간이 조정될 수 있습니다.",
+    "source": {
+      "title": "도서관 운영세칙 개정(2026.6.10.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=1&no=725264",
+      "dataset": "pknu_rule",
+      "published_at": "2026-06-19T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/8b63ce02accd3862/도서관 운영세칙 일부개정 전문(개정 2026.06.10.).hwp",
+      "capture_sha256": "e226ba6aabeac6ca1525d3d6fffb3710b7a591387a7cbb9485039c2801089807",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/8b63ce02accd3862/도서관 운영세칙 일부개정 전문(개정 2026.06.10.).json",
+      "attachment": {
+        "name": "도서관 운영세칙 일부개정 전문(개정 2026.06.10.).hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=80871"
+      }
+    }
+  },
+  {
+    "id": "daeyeon_a12_building_name",
+    "literal_tokens": [
+      "a12"
+    ],
+    "terms": [
+      [
+        "대연"
+      ],
+      [
+        "건물",
+        "무슨",
+        "뭐",
+        "이름",
+        "어떤"
+      ]
+    ],
+    "exclude_terms": [
+      "용당",
+      "도면",
+      "층별",
+      "강의실",
+      "호실",
+      "주차장",
+      "출입구",
+      "사무실",
+      "몇층",
+      "층수"
+    ],
+    "answer": "대연캠퍼스 공식 건물 안내에서 A12는 웅비관입니다.",
+    "source": {
+      "title": "대연캠퍼스 건물 안내",
+      "url": "https://www.pknu.ac.kr/main/133",
+      "dataset": "pknu_main",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학소개/캠퍼스안내/캠퍼스맵/json/pages/main_133.json",
+      "capture_sha256": "75d0dd83f0b05c4d6bf583f42bf788abeaaed2cc0eac17677aa81e071f0296b6",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학소개/캠퍼스안내/캠퍼스맵/pages/main_133.json"
+    }
+  },
+  {
+    "id": "regional_talent_grade_7_psat_2027",
+    "year": 2027,
+    "terms": [
+      ["지역인재7급"],
+      ["수습직원"],
+      ["psat", "공직적격성평가"],
+      ["유형", "종류", "응시", "필수", "봐야", "성적"]
+    ],
+    "exclude_terms": ["원서접수", "접수기간", "며칠", "언제", "마감", "시험장"],
+    "answer": "2027년도 전국 지역인재 7급 수습직원 선발시험에 지원할 때 공직적격성평가(PSAT) 심화 시험 응시가 필수입니다. PSAT 심화 시험 성적이 필기시험에 활용됩니다.",
+    "source": {
+      "title": "2027년도 전국 지역인재 7급 수습직원 선발 관련 시험 일정 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=726924",
+      "dataset": "pknu_notice",
+      "published_at": "2026-11-09T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/json/posts/6e8fd687a8a7567b.json",
+      "capture_sha256": "580b9682bf7fb2ff41ac6d5dc4d3ac67b28fbbafe335aae2cd9638de174770d7",
+      "preprocessed_path": "preprocessed/pknu_main/json/커뮤니티/공지사항/공지사항/posts/6e8fd687a8a7567b.json"
+    }
+  },
+  {
+    "id": "ocu_course_change_payment_sync_2025_2",
+    "year": 2025,
+    "terms": [
+      ["ocu"],
+      ["2학기", "20252"],
+      ["일반납부", "납부", "돈내는"],
+      ["수강신청변경", "수강변경", "수업을바꾸"],
+      ["반영", "며칠", "얼마나", "걸리", "소요"]
+    ],
+    "answer": "2025학년도 2학기 OCU 컨소시엄 일반납부 매뉴얼에서는 수강신청 변경 사항이 OCU에 반영되기까지 토요일과 공휴일을 제외하고 1~2일 정도 걸린다고 안내했습니다.",
+    "source": {
+      "title": "★[필독] 2025-2학기 OCU / KCU 수강 안내★",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=720745",
+      "dataset": "pknu_notice",
+      "published_at": null,
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/files/1c1d9bf4c3f0c6af/pdf/[붙임2]OCU컨소시엄 일반납부 매뉴얼.pdf",
+      "capture_sha256": "4f76e9144e42aa52e88edd59b0e628691a9ed1c3b71042510bf893515285ee01",
+      "preprocessed_path": "preprocessed/pknu_main/files/커뮤니티/공지사항/공지사항/pdf/1c1d9bf4c3f0c6af/pdf/[붙임2]OCU컨소시엄 일반납부 매뉴얼.json",
+      "attachment": {
+        "name": "[붙임2]OCU컨소시엄 일반납부 매뉴얼.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=76942"
+      }
+    }
+  },
+  {
+    "id": "early_career_faculty_mentoring_2026_team_and_plan",
+    "year": 2026,
+    "terms": [
+      ["저연차교원멘토링", "신규교원멘토링"],
+      ["팀당", "한팀", "팀구성", "인원"],
+      ["점수", "몇점", "계획서"]
+    ],
+    "answer": "2026학년도 저연차 교원 멘토링 안내에서는 멘토와 멘티가 팀당 2~4명으로 팀을 구성하고, 연구계획서 평가 평균 점수가 70점 이상인 계획서 중 고득점순으로 선정한다고 설명했습니다.",
+    "source": {
+      "title": "[교육역량혁신센터] 2026학년도 저연차 교원 멘토링 신청 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=726141",
+      "dataset": "pknu_notice",
+      "published_at": null,
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/files/62210b4ea1860527/pdf/붙임1. 2026학년도 저연차 교원 멘토링 안내.pdf",
+      "capture_sha256": "b6233fb2e5389346f6e70850dda8e0cccd0a4eed5db77209d58de642ca1127bd",
+      "preprocessed_path": "preprocessed/pknu_main/files/커뮤니티/공지사항/공지사항/pdf/62210b4ea1860527/pdf/붙임1. 2026학년도 저연차 교원 멘토링 안내.json",
+      "attachment": {
+        "name": "붙임1. 2026학년도 저연차 교원 멘토링 안내.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=80751"
+      }
+    }
+  },
+  {
     "id": "multicultural_mentoring_application_2026",
     "year": 2026,
     "terms": [
@@ -122,7 +581,8 @@
         "학점교류",
         "교류수학",
         "계절수업",
-        "계절학기"
+        "계절학기",
+        "학점들으러"
       ],
       [
         "학번"
@@ -489,14 +949,17 @@
     "year": 2026,
     "terms": [
       [
-        "창업보육센터"
+        "창업보육센터",
+        "창업공간모집"
       ],
       [
         "9월",
         "202609"
       ],
       [
-        "초기창업자"
+        "초기창업자",
+        "사업을시작",
+        "이미창업"
       ],
       [
         "업력",
