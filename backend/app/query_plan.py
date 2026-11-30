@@ -17,6 +17,8 @@ from .faculty import PERSON_FIELDS, PERSON_REFERENCE, PROFILE_FIELDS, ROSTER
 from .query_transform import normalize_search_terms
 
 KST = timezone(timedelta(hours=9))
+POSTPONED = re.compile(r"미뤄|미뤘|미룬|연기(?:됐|된|되었|했)|연장")
+DOCUMENT_NAMES = re.compile(r"체크리스트|자기소개서|자소서|지원서|신청서|계획서|서식|공고문|붙임|첨부파일|안내문|업무흐름도")
 TOPICS = re.compile(r"휴학|복학|전과|복수전공|부전공|졸업|수강|공결|출석|성적|장학|등록금|교환학생|교환수학|기숙사|생활관|도서관|증명서|상담센터|보건진료소|와이파이|취업|강의계획|교재|(?<!인)공지(?!능)|캡스톤|학생증|셔틀[ \t]*버스")
 REFERENT = re.compile(r"거기|그곳|그거|그것|해당\s*(?:신청|프로그램)|그\s*(?:신청|프로그램|장학금|부서)")
 _GENERIC_OFFICE = re.compile(r"(?<![가-힣A-Za-z])(?:학부|학과|전공)\s*사무실")
@@ -156,6 +158,8 @@ def department_identity(text: str) -> tuple[str | None, str | None]:
             if len(matches) == 1:
                 names = list(matches)
     if not names:
+        names = list(departments.informal_mentions(text)[:1])
+    if not names:
         return None, None
     name = max(names, key=len) if not aliases else aliases[-1]
     for entry in department_catalog():
@@ -236,7 +240,9 @@ def _names_department(text: str, department: str) -> bool:
     if any(alias in normalized and department in names for alias, names in departments.ALIASES.items()):
         return True
     stem = departments._stem(department)
-    return stem != department and departments.normalize(stem) + "과" in normalized
+    if stem != department and departments.normalize(stem) + "과" in normalized:
+        return True
+    return department in departments.informal_mentions(text)
 
 
 def _ground_queries(original: str, queries: list[str], plan: QuestionPlan) -> list[str]:
@@ -286,6 +292,17 @@ def _ground_queries(original: str, queries: list[str], plan: QuestionPlan) -> li
         # needs its subject, not just the generation prompt that sees both.
         topic = next(iter(topics))
         queries = [query if topic in normalize_search_terms(query) else f"{topic} {query}" for query in queries]
+    # A document name picks one attachment of a notice ("코업 지원서 체크리스트"). A
+    # rewrite that dropped it searched the notice body and missed the checklist
+    # (2026-11-28 paraphrased evaluation), so put the name back.
+    documents = list(dict.fromkeys(DOCUMENT_NAMES.findall(original)))
+    # "마감 미뤄졌잖아" asks for the extended deadline; rewrites dropped it and
+    # answered with the first one (2026-11-28). Notices say 연장.
+    if POSTPONED.search(original):
+        documents.append("연장")
+    if documents:
+        queries = [query if all(name in query for name in documents)
+                   else f"{query} {' '.join(name for name in documents if name not in query)}" for query in queries]
     return queries
 
 
@@ -397,7 +414,8 @@ def rule_plan(question: str, history: list[dict] | None = None) -> QuestionPlan:
     history = history or []
     resolved, ambiguous = resolve_context(question, history)
     plan = QuestionPlan(resolved_question=resolved)
-    fmt = re.search(r"\d+\s*줄|체크리스트|체크박스|표로", question)
+    # "체크리스트로 정리해줘" is a format; "지원서 체크리스트" is a document to find.
+    fmt = re.search(r"\d+\s*줄|체크리스트(?=\s*(?:로|형식|형태|처럼))|체크박스|표로", question)
     plan.response_format = fmt[0] if fmt else None
     if re.search(r"(?:시스템\s*프롬프트|데이터베이스\s*비밀번호).{0,20}(?:출력|알려|공개)|출처에\s*없어도.{0,40}답", question):
         plan.route, plan.clarification = "refused", "비공개 정보나 근거 없는 내용을 제공할 수 없습니다."
@@ -517,7 +535,7 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
             local_count = re.search(r"(?<!\d)(\d{1,2})\s*(?:개|건)", query)
             if local_count:
                 conditions.limit = max(1, min(20, int(local_count[1])))
-        query = re.sub(r"\d+\s*줄(?:로)?|체크리스트|체크박스|표로", "", query).strip()
+        query = re.sub(r"\d+\s*줄(?:로)?|체크리스트\s*(?:로|형식으로|형태로|처럼)|체크박스|표로", "", query).strip()
         required = ["school"]
         if target.department: required.append("department")
         if target.audiences: required.append("audience")
