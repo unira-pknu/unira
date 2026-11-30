@@ -86,6 +86,19 @@ def instructor_db(extra_courses=0):
 
 
 class SyllabusTests(unittest.TestCase):
+    def test_colloquial_terms_preserve_offering_identity(self):
+        cases = (
+            ("2026년 첫 학기 통계학개론Ⅰ, 학수번호 114221의 101반 수업은 어디서 들어?", "114221", "101", "classroom"),
+            ("26년 1학기 프로그래밍및실습 106027의 105반은 몇 학점이야?", "106027", "105", "offering"),
+            ("26년 봄 어법학 103569의 101반에서 중간 시험과 마지막 시험은 몇 점이야?", "103569", "101", "assessment"),
+        )
+        for question, code, section, purpose in cases:
+            with self.subTest(question=question):
+                request = extract_request(question)
+                self.assertEqual((request.year, request.term, request.course_no, request.section), (2026, "1", code, section))
+                self.assertIn(purpose, request.purposes)
+        self.assertIsNone(extract_request("고등학교 101반이 26년 봄에 견학 가려면 어디로 전화해?"))
+
     def test_explicit_code_and_section_are_independent_of_question_wording(self):
         for question, purpose in (
             ("2026-2 운영체제 103932-101의 학점-이론-실습 값이 뭐야?", "offering"),

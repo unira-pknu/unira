@@ -99,13 +99,40 @@ SYNONYMS: dict[str, tuple[str, ...]] = {
 _HANGUL_OR_ALNUM = "가-힣A-Za-z0-9"
 _MULTISPACE_RE = re.compile(r"\s+")
 _TRAILING_PUNCT_RE = re.compile(r"[?!.\s]+$")
+_TUITION_INSTALLMENT = re.compile(
+    r"(?<![가-힣])(?:등록금|학비)(?:을|를|은|는)?[ \t]*"
+    r"(?:분[ \t]*(?:할[ \t]*납[ \t]*부|납)|"
+    r"(?:여러[ \t]*번에?[ \t]*)?(?:나눠(?:서)?|나누어(?:서)?)[ \t]*"
+    r"(?:내(?:는|려면|도|기|나요)?|낼|납부(?:하는|할)?))"
+    r"(?=$|[^가-힣A-Za-z0-9]|[은는이가을를로도에])"
+)
+_VOLUNTARY_GRADE_DELETION = re.compile(
+    r"(?<![가-힣])(?:성적[ \t]*(?:자율[ \t]*삭제|포기|빼기|삭제)|학점[ \t]*포기)"
+    r"(?=$|[^가-힣A-Za-z0-9]|[은는이가을를로도에])"
+)
+_COMBINED_DEGREE = re.compile(
+    r"학\s*[·ㆍ]?\s*석사\s*연계\s*과정|"
+    r"석사까지\s*이어서\s*(?:다니는|듣는|공부하는)\s*과정"
+)
+_PRIMARY_RESEARCH = re.compile(r"주로\s*(?:어떤|무엇을|뭘).{0,20}\s*연구(?:한다고|하나요|하는지)?")
+_SHORT_QUERY_YEAR = re.compile(
+    r"^\s*(2\d)\s*(년|학년도)(?=$|\s)(?!\s*(?:동안|간\b|전\b|전에|후\b|후에|넘게|이상|이하|정도))"
+)
+_SEASONAL_SEMESTER = re.compile(r"(?<!\d)(20\d{2})\s*(?:학년도|년)\s*(봄|가을)\s*학기")
 
 
 def normalize_search_terms(text: str) -> str:
     """Use the same search labels for equivalent spellings of known topics."""
+    text = _SHORT_QUERY_YEAR.sub(r"20\g<1>\g<2>", text)
+    text = _SEASONAL_SEMESTER.sub(lambda m: f"{m[1]}학년도 {1 if m[2] == '봄' else 2}학기", text)
+    text = _TUITION_INSTALLMENT.sub("등록금 분할납부", text)
+    text = _VOLUNTARY_GRADE_DELETION.sub("성적자율삭제", text)
+    text = _COMBINED_DEGREE.sub("학·석사연계과정", text)
+    text = _PRIMARY_RESEARCH.sub("주연구분야", text)
+    text = re.sub(r"성적[ \t]*(?:우수[ \t]*)?장학금", "성적우수장학금", text)
     text = re.sub(r"졸업[ \t]*(?:요건|조건|기준)", "졸업요건", text)
     return re.sub(
-        r"셔틀[ \t]+버스|전화[ \t]+번호|졸업[ \t]+학점",
+        r"셔틀[ \t]+버스|전화[ \t]+번호|졸업[ \t]+학점|학사[ \t]+일정",
         lambda match: "".join(match[0].split()),
         text,
     )

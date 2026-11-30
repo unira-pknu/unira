@@ -85,7 +85,7 @@ def test_streaming_sends_reasoning_options_to_the_api(medium_effort):
 
 
 def test_query_planning_sends_reasoning_options_and_keeps_json_mode(medium_effort):
-    question = "도서관 운영시간 알려줘"
+    question = "정규학기 교양 수업의 상대평가 적용 기준 알려줘"
     client = MagicMock()
     client.chat.completions.create.return_value = SimpleNamespace(choices=[
         SimpleNamespace(message=SimpleNamespace(content=json.dumps({"queries": [question]}))),

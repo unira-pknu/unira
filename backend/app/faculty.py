@@ -12,7 +12,7 @@ from .excerpts import _score, _search_terms
 ROSTER = re.compile(r"교수\s*(?:진|소개|명단|목록|님들|이름|성함)")
 PERSON_REFERENCE = re.compile(r"(?<![가-힣])(?:그\s*분|(?:그|해당)\s*교수(?:님)?)(?=\s|[의은는이가을를께]|$)")
 PROFILE_FIELDS = re.compile(r"프로필|학력|학위|박사|석사|경력|이력|논문|저서|특허|연구실|실험실|호실|학회|홈페이지\s*주소|출신\s*대학|(?:방문|선임)\s*연구원|(?<![가-힣])랩(?=의|이|은|을|\s|$)")
-PERSON_FIELDS = re.compile(r"이메일|메일\s*주소|전화\s*번호|연락처|사무실|연구\s*(?:분야|주제)|직함|보직")
+PERSON_FIELDS = re.compile(r"이메일|메일\s*(?:주소|보내)|전화\s*번호|연락처|사무실|연구\s*(?:분야|주제)|주로.{0,28}연구|직함|보직")
 FACULTY_ROLE = r"(?:(?:(?:전임|명예|퇴임|겸임|초빙|객원|석좌|부|조)\s*)?교수|학과장|전공\s*주임|강사)"
 _BODY = re.compile(r"(?m)^본문:[ \t]*")
 _RESEARCH_QUESTION = re.compile(r"연구\s*(?:분야|주제)")

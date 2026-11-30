@@ -10,7 +10,11 @@ _NON_NAMES = {
 }
 COURSES = re.compile(r"강의명|과목명|강좌명|담당\s*과목|(?:강의|수업|강좌|과목).{0,12}(?:목록|리스트|전체|모두)|(?:진행|가르치|담당|수업).{0,15}(?:강의|과목|강좌)|(?:어떤|무슨)\s*(?:강의|과목|수업)")
 PROFILE_REFERENCE = re.compile(r"(?:공개\s*)?프로필|교수\s*(?:소개|진)\s*(?:페이지|안내)|상세\s*소개")
-COURSE_PAIR = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]?\d{5,6})\s*[-–]\s*(\d{1,3})(?![A-Za-z0-9])")
+COURSE_PAIR = re.compile(
+    r"(?<![A-Za-z0-9])([A-Za-z]?\d{5,6})"
+    r"(?:\s*[-–]\s*|(?:[ \t]*의[ \t]*|[ \t]+)(?=\d{1,3}[ \t]*반))"
+    r"(\d{1,3})(?![A-Za-z0-9])(?:[ \t]*반)?"
+)
 COURSE_CODE = re.compile(r"학수번호\s*[:：]?\s*([A-Za-z]?\d{5,6})(?![A-Za-z0-9])")
 SECTION = re.compile(r"(?<!\d)(\d{1,3})\s*분반|분반\s*[:：]?\s*(\d{1,3})(?!\d)")
 BARE_COURSE_CODE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]?\d{5,6})(?![A-Za-z0-9])")

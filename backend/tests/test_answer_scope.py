@@ -68,7 +68,7 @@ def test_posting_or_amendment_year_cannot_verify_a_requested_admission_cohort(bo
     assert scope_problems("총 132학점입니다[1].", [{"content": body}], "2024학년도 입학생 컴공 졸업학점", today=TODAY)
 
 
-@pytest.mark.parametrize("body", ["2024학년도 입학생 졸업 소요 132학점", "24학번 졸업 소요 132학점", "2022학년도 이후 입학생 졸업 소요 132학점", "2020~2025학년도 입학생 졸업 소요 132학점"])
+@pytest.mark.parametrize("body", ["2024학년도 입학생 졸업 소요 132학점", "24학번 졸업 소요 132학점", "2022학년도 이후 입학생 졸업 소요 132학점", "2020~2025학년도 입학생 졸업 소요 132학점", "2020~2025학번 졸업 소요 132학점"])
 def test_explicit_cohort_or_covering_range_is_preserved(body):
     assert not scope_problems("총 132학점입니다[1].", [{"content": body}], "2024학년도 입학생 컴공 졸업학점", today=TODAY)
 
@@ -78,6 +78,28 @@ def test_cohort_from_one_guide_cannot_validate_credits_in_another_documents_tabl
             {"content": "2025학년도 이후 입학생 컴퓨터공학전공 졸업 소요 132학점"}]
     assert scope_problems("2024학년도 입학생 졸업학점은 132학점입니다[1][2].", rows,
                           "2024학년도 입학생 컴공 졸업학점", today=TODAY)
+
+
+def test_mixed_graduation_scope_error_keeps_the_supported_scholarship_answer():
+    question = "22학번 영어영문학과 졸업요건 알려줘, 성적장학금 어떻게 받는지 알려줘"
+    rows = [
+        {"content": "2020~2024학번 전공 75학점 및 자유 17학점.", "metadata": {"request_query": "22학번 영어영문학부 졸업요건"}},
+        {"content": "성적우수장학금 기준 평점평균 3.0 이상, 학과 기준에 따라 선발.", "metadata": {"request_query": "영어영문학부 성적우수장학금 신청"}},
+        {"content": "2025학번 졸업학점 132학점.", "metadata": {"request_query": "22학번 영어영문학부 졸업요건"}},
+    ]
+    good = "졸업 전공 기준은 75학점입니다.[1]\n성적우수장학금은 평점평균 3.0 이상을 기준으로 선발합니다.[2]"
+    assert not scope_problems(good, rows, question, today=TODAY)
+    bad = good.replace("전공 기준은 75학점입니다.[1]", "총 이수학점은 132학점입니다.[3]")
+    assert scope_problems(bad, rows, question, today=TODAY)
+    answer = generation._validated_revision(bad, rows, 300, question=question)
+    assert "132학점" not in answer
+    assert "평점평균 3.0 이상" in answer
+
+
+def test_separate_scholarship_course_load_is_outside_the_graduation_cohort_check():
+    question = "22학번 영어영문학과 졸업요건 알려줘, 성적장학금 어떻게 받는지 알려줘"
+    sources = [{"content": "직전 학기 12학점 이상 이수한 학부생.", "metadata": {"request_query": "성적우수장학금"}}]
+    assert not scope_problems("장학금은 직전 학기에 12학점 이상을 이수해야 합니다.[1]", sources, question, today=TODAY)
 
 
 def test_generalized_credits_are_repaired_in_the_existing_bounded_pass():

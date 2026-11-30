@@ -37,10 +37,12 @@ from typing import Dict, List
 from openai import OpenAI
 
 from .openai_params import completion_options
-from .query_plan import QuestionPlan, finish_plan, rule_plan
+from .query_plan import QuestionPlan, canonical_lookup_query, finish_plan, graduation_and_scholarship_queries, rule_plan
+from .query_transform import normalize_search_terms
 from .course_identity import is_course_list, is_single_offering_question
 from .document_focus import tuition_row_key
 from .reviewed_campus_sources import matching_sources
+from .office_directory import lookup as office_lookup
 
 logger = logging.getLogger(__name__)
 
@@ -95,12 +97,16 @@ def plan_question(
     Model failure keeps the deterministic scope/conditions. Clarification
     and refusal are explicit routes, rather than empty-query small talk.
     """
+    if office_lookup(question):
+        return finish_plan(QuestionPlan(resolved_question=question), question, [question])
     plan = rule_plan(question, chat_history)
     if plan.route != "search":
         logger.info("structured query plan: %s", plan.model_dump(mode="json"))
         return plan
-    if (is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
+    if (graduation_and_scholarship_queries(plan.resolved_question) or canonical_lookup_query(plan.resolved_question)
+            or is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
             or tuition_row_key(plan.resolved_question)
+            or (plan.resolved_question != question and office_lookup(plan.resolved_question))
             or matching_sources(plan.resolved_question)):
         result = finish_plan(plan, question, [plan.resolved_question])
         logger.info("structured query plan: %s", result.model_dump(mode="json"))
@@ -112,7 +118,7 @@ def plan_question(
     ]
     user_prompt = (
         ("[대화 이력]\n" + "\n".join(history_lines) + "\n\n" if history_lines else "")
-        + f"[마지막 사용자 질문]\n{question}"
+        + f"[마지막 사용자 질문]\n{normalize_search_terms(question)}"
     )
 
     try:

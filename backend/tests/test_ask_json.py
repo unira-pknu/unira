@@ -2,16 +2,18 @@
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.deps import get_state
 from app.rate_limit import enforce_ask_rate_limit
-from app.routers.ask import _search_all, router
+from app.routers.ask import _retrieve, _search_all, router
 from app.schemas import Source
 from app.query_plan import QuestionPlan, SearchTask
+from app.query_rewrite import plan_question
+from app.query_transform import transform_query
 
 
 def _plan(queries):
@@ -100,6 +102,36 @@ class AskJsonTests(unittest.TestCase):
 
 
 class SearchAllTests(unittest.TestCase):
+    def test_equivalent_questions_use_the_same_retrieval_text_and_scope(self):
+        state = SimpleNamespace(supabase=None, settings=SimpleNamespace(rag_top_k=5))
+        cases = (
+            (
+                "용당캠퍼스로 가는 셔틀버스는 대연캠퍼스에서 어디서 타나요?",
+                "대연캠퍼스에서 용당캠퍼스행 셔틀 버스 탑승 장소가 어디인가요?",
+                "대연캠퍼스에서 용당캠퍼스로 가는 셔틀버스 탑승 장소",
+            ),
+            (
+                "2024학년도 입학생의 컴퓨터공학전공 졸업학점 기준을 알려줘.",
+                "컴공 24학번이 졸업하려면 총 몇 학점을 이수해야 하나요?",
+                "컴퓨터공학전공 2024학년도 입학생 졸업소요학점",
+            ),
+        )
+        for first, second, canonical in cases:
+            with self.subTest(canonical=canonical), patch("app.routers.ask._search_one", return_value=[]) as search:
+                client = Mock()
+                for question in (first, second):
+                    plan = plan_question(openai_client=client, model="test", question=question, chat_history=[])
+                    self.assertEqual(plan.resolved_question, question)
+                    _retrieve(state=state, user_id="test-user", question=question, chat_history=[],
+                              sub_questions=plan.queries, plan=plan)
+                client.chat.completions.create.assert_not_called()
+                self.assertEqual(search.call_count, 2)
+                left, right = [call.args for call in search.call_args_list]
+                self.assertEqual(left[1], transform_query(canonical))
+                self.assertEqual(left[1], right[1])
+                self.assertEqual(left[2].text, right[2].text)
+                self.assertEqual(left[2].target, right[2].target)
+
     def test_sub_queries_run_together_and_keep_their_order(self):
         import threading
 
