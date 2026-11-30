@@ -91,6 +91,26 @@ def test_profile_search_rewrite_cannot_remove_the_named_person():
     assert plan.tasks[0].target.instructor == "진수영"
 
 
+def test_rewrite_that_drops_a_document_name_gets_it_back():
+    # 2026-11-28: "체크리스트" was dropped and the notice body was searched instead.
+    question = "2026년 워털루 코업 동화엔텍 지원서 체크리스트에서 최종 탈락해도 뭐 해보고 싶은지 물어봤어?"
+    plan = finish_plan(rule_plan(question), question, ["2026년 워털루 코업 동화엔텍 최종 탈락 후 희망 활동 질문"])
+    assert plan.queries == ["2026년 워털루 코업 동화엔텍 최종 탈락 후 희망 활동 질문 지원서 체크리스트"]
+    kept = finish_plan(rule_plan(question), question, ["2026년 동화엔텍 지원서 체크리스트 문항"])
+    assert kept.queries == ["2026년 동화엔텍 지원서 체크리스트 문항"]
+
+
+def test_postponed_deadline_keeps_the_extension_in_search():
+    question = "2024년 1학기 캡스톤 지원 신청 마감 미뤄졌잖아, 최종 언제까지였어?"
+    plan = finish_plan(rule_plan(question), question, ["2024년 1학기 캡스톤 지원 신청 최종 마감일"])
+    assert plan.queries == ["2024년 1학기 캡스톤 지원 신청 최종 마감일 연장"]
+
+
+def test_checklist_is_a_format_only_when_asked_as_one():
+    assert rule_plan("휴학 절차를 체크리스트로 정리해줘").response_format == "체크리스트"
+    assert rule_plan("코업 지원서 체크리스트 문항 알려줘").response_format is None
+
+
 def test_current_application_condition_survives_model_rewrite():
     question = "지금 모집 중인 해외 교환학생 프로그램이 있나요?"
     plan = plan_question(openai_client=planner({"queries": ["해외 교환학생 프로그램 모집 현황"]}), model="m", question=question, chat_history=[])
