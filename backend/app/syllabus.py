@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .freshness import current_term, query_term, today_kst
+from .query_transform import attendance_credit_question
 from .course_identity import (
     BARE_COURSE_CODE, COURSE_CODE, COURSE_PAIR, INSTRUCTOR, PROFILE_REFERENCE, SECTION,
     course_level, has_course_identity, instructor_name, is_course_list, resolve_course_question,
@@ -85,6 +86,8 @@ def extract_request(question: str, history: list[dict] | None = None) -> CourseR
     history = history or []
     question = resolve_course_question(question, history)
     identified = has_course_identity(question)
+    if not identified and not re.search(r"강의\s*계획서|배점|평가\s*비율", question) and attendance_credit_question(question):
+        return None
     if PROFILE_REFERENCE.search(question) and not identified:
         return None
     listing = is_course_list(question)

@@ -1047,7 +1047,7 @@ def run_batch(
     file_exts: set[str] | None = None,
     changed_only: bool = False,
     target_files: list[Path] | None = None,
-) -> None:
+) -> int | None:
     input_root = input_root.resolve()
     output_root = output_root.resolve()
     output_json_root = output_json_root.resolve()
@@ -1132,6 +1132,9 @@ def run_batch(
             if saved:
                 ok += 1
                 log.info("[OK] %s -> %s", rel, info)
+            elif str(info).startswith("archive extraction incomplete"):
+                failed += 1
+                log.warning("[FAIL] %s (%s)", rel, info)
             else:
                 skipped += 1
                 log.info("[SKIP] %s (%s)", rel, info)
@@ -1151,6 +1154,7 @@ def run_batch(
             skipped,
             failed,
         )
+    return failed
 
 
 def main() -> None:

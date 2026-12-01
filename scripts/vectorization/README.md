@@ -20,6 +20,7 @@
 | `split_oversized_chunks.py` | DB의 긴 청크를 분할하고 다시 임베딩·교체 |
 | `pipelining.py` | 크롤링·전처리·벡터화·적재를 연결하는 일일 파이프라인 |
 | `preprocessing_pipeline_recent.py` | 최근 크롤링 자료를 전처리·벡터화·적재 |
+| `daily_update.py` | 강의계획서 제외 일일 전체 범위 계획·분할 실행·완료 상태 선택 |
 | `resume_excel.py` | 기존 Excel delta와 DB 체크포인트를 대조해 남은 출처만 적재하고 강좌 조회 검증 |
 | `verify_recovery_search.py` | 선별 적재한 출처의 실제 검색·본문 해시·인용 연결 확인 |
 | `publish_recovery.py` | 검증한 첨부 형식·문자 품질 복구를 공용 파일과 DB에 선별 반영 |

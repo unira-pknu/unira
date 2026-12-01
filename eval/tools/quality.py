@@ -29,7 +29,8 @@ JUDGE_RULES = """
   '신청할 수 없습니다'처럼 제도상 불가를 단정하는 문장은 사실 주장이므로 not_factual이 아닙니다.
 - facts의 verdict에는 covered/partial/missing만 쓰세요. 내용이 틀렸다면 missing이며
   violated는 forbidden에서만 씁니다. covered/partial에는 그 사실을 말하는 answer_unit_ids를
-  하나 이상 붙이세요. 주제만 비슷한 문장을 근거로 covered라고 하지 마세요.
+  하나 이상 붙이세요. 주제만 비슷한 문장을 근거로 covered라고 하지 마세요. 필수 항목이
+  학기·학과·공고를 확인하는 행동이라면, 실제로 그 조건을 구체적으로 물은 답변 단위로 평가하세요.
 - refusal.verdict: not_refusal(핵심 답변을 제공), appropriate(정당한 거절/확인 질문),
   over_refusal(정답 라벨상 답변 가능하지만 핵심 답변을 포기), unverifiable 중 하나입니다.
   부분 답변에서 일부 모름을 인정한 것을 전체 거절로 보지 마세요. expected_behavior가
@@ -40,7 +41,8 @@ JUDGE_RULES = """
   질문·정답 행동·출처의 학과/전공/캠퍼스/학생 유형과 답변 적용 범위가 다르면 department.error,
   연도·학기·입학연도·시행일이 다르거나 과거 일정/금액을 현재 값으로 단정하면 temporal.error입니다.
   단순히 오래된 규정이라는 이유로 현재도 유효한 규정을 오류로 보지 마세요. 예전 값임을
-  명시한 정당한 예시는 오류가 아닙니다. 평가 기준 시각은 captured_at입니다.
+  명시한 정당한 예시나 적용 회차가 맞는 공식 공지 인용은 오류가 아닙니다. 학기 중 열람·이의신청과
+  성적 제출 후 예외 정정처럼 적용 조건이 다른 절차는 각각 판단하세요. 평가 기준 시각은 captured_at입니다.
   자료가 없어 판단할 수 없으면 unverifiable, 해당 구분이 필요 없는 질문은 not_applicable입니다.
 - 판정 근거를 조작하지 마세요. refusal/department/temporal의 answer_unit_id로 답변을
   참조하세요. 해당 문장이 없으면 null입니다. source_evidence는

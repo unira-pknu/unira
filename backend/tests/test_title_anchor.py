@@ -25,6 +25,19 @@ class AnchorTermsTests(unittest.TestCase):
 
 
 class RankNoticesTests(unittest.TestCase):
+    def test_recent_topic_orders_dated_matching_notices_and_ignores_unrelated_titles(self):
+        phrase = "캡스톤디자인"
+        hits = {
+            phrase: [
+                {"title": "캡스톤 디자인 경진대회 모집", "url": "https://x/new", "published_at": "2026-11-26"},
+                {"title": "캡스톤디자인 지원사업", "url": "https://x/old", "published_at": "2026-09-01"},
+                {"title": "캡스톤디자인 신청서", "url": "https://x/unknown"},
+            ],
+            "신청서": [{"title": "동아리 신청서", "url": "https://x/other", "published_at": "2026-11-29"}],
+        }
+        self.assertEqual(title_anchor.rank_notices(hits, phrase_terms=frozenset({phrase}), latest_topic=True),
+                         ["https://x/new", "https://x/old"])
+
     def test_yearless_monthly_notice_beats_other_months_and_other_years(self):
         phrase = "모의토익"
         term_rows = {phrase: [

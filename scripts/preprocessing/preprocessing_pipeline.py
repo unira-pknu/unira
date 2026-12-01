@@ -35,11 +35,9 @@ from scripts.preprocessing.rule import (  # noqa: E402
 
 LOG_DIR = PROJECT_ROOT / "logs"
 LOG_FILE = LOG_DIR / "preprocessing_pipeline.log"
-# Every department in scripts/crawlers/departments/registry.json can be run on
-# its own (`--dataset me`); "all" stays the four daily datasets until the
-# department rollout is decided (TODO 0.7).
+# Full non-syllabus coverage. Legacy notice/student-life aliases remain explicit options.
 DEPARTMENT_DATASETS = tuple(sorted(department_datasets(), key=lambda name: (name != "ce", name)))
-DATASET_CHOICES = (*DEPARTMENT_DATASETS, "pknu_notice", "pknu_student_life", "rule", "all")
+DATASET_CHOICES = (*DEPARTMENT_DATASETS, "pknu_main", "pknu_notice", "pknu_student_life", "rule", "all")
 TargetMap = dict[str, dict[str, list[Path]]]
 
 log = logging.getLogger(__name__)
@@ -85,6 +83,10 @@ class WebDataset:
 
 
 WEB_DATASETS = {
+    "pknu_main": WebDataset(
+        name="pknu_main", output_root=PROJECT_ROOT / "files" / "pknu_main",
+        preprocessed_root=get_preprocessed_root(PROJECT_ROOT, "pknu_main"),
+    ),
     **{
         name: WebDataset(
             name=name,
@@ -124,7 +126,7 @@ def configure_logging() -> None:
 
 def selected_datasets(dataset: str) -> list[str]:
     if dataset == "all":
-        return ["ce", "pknu_notice", "pknu_student_life", "rule"]
+        return [*DEPARTMENT_DATASETS, "pknu_main", "rule"]
     return [dataset]
 
 
@@ -140,7 +142,30 @@ def run_web_dataset(
     ocr_dpi: int,
     file_exts: set[str] | None,
     targets: dict[str, list[Path]] | None = None,
+    strict: bool = False,
 ) -> None:
+    if dataset.name == "pknu_main":
+        from scripts.preprocessing.collected import group_sources, source_files
+        paths = (source_files(dataset.output_root) if targets is None
+                 else (path for paths in targets.values() for path in paths))
+        for source_root, kind, relative, selected in group_sources(dataset.output_root, paths):
+            if kind == "files" and file_exts is not None:
+                selected = [p for p in selected if p.suffix.lower() in file_exts]
+            if not selected:
+                continue
+            failed = run_file_preprocessing(
+                input_root=source_root, output_root=dataset.preprocessed_root / kind / relative,
+                output_json_root=source_root if kind == "json" else source_root.parent / "json",
+                project_root=PROJECT_ROOT, failed_from_log=None, dry_run=dry_run,
+                chunk_size=chunk_size, chunk_overlap=chunk_overlap,
+                pdf_ocr_mode=pdf_ocr_mode, ocr_language=ocr_language, ocr_dpi=ocr_dpi,
+                layout="flat" if kind == "json" else "by_ext",
+                file_exts=None if kind == "json" else file_exts,
+                changed_only=changed_only, target_files=selected,
+            )
+            if strict and failed:
+                raise RuntimeError(f"Preprocessing failed for {source_root}: {failed} files")
+        return
     for kind in ("json", "files"):
         for source_root in dataset.source_roots(kind):
             selected = None if targets is None else [p for p in targets.get(kind, [])
@@ -151,7 +176,7 @@ def run_web_dataset(
                             if is_crawler_document(p)]
             if selected == []:
                 continue
-            run_file_preprocessing(
+            failed = run_file_preprocessing(
                 input_root=source_root,
                 output_root=dataset.processed_root(source_root, kind),
                 output_json_root=source_root if kind == "json" else source_root.parent / "json",
@@ -162,6 +187,8 @@ def run_web_dataset(
                 file_exts=None if kind == "json" else file_exts,
                 changed_only=changed_only, target_files=selected,
             )
+            if strict and failed:
+                raise RuntimeError(f"Preprocessing failed for {source_root}: {failed} files")
 
 
 def run_rule_dataset(
@@ -173,6 +200,7 @@ def run_rule_dataset(
     file_exts: set[str] | None,
     source_scope: str = "all",
     targets: dict[str, list[Path]] | None = None,
+    strict: bool = False,
 ) -> None:
     log.info("[rule] preprocessing")
     target_tasks = None
@@ -184,7 +212,7 @@ def run_rule_dataset(
             target_tasks.append(("html", path, PROJECT_ROOT / "files" / "rule" / "output" / "html"))
         for path in targets.get("files", []):
             target_tasks.append(("file", path, PROJECT_ROOT / "files" / "rule" / "output" / "files"))
-    run_rule_preprocessing(
+    failed = run_rule_preprocessing(
         json_root=PROJECT_ROOT / "files" / "rule" / "output" / "json",
         html_root=PROJECT_ROOT / "files" / "rule" / "output" / "html",
         files_root=PROJECT_ROOT / "files" / "rule" / "output" / "files",
@@ -198,6 +226,8 @@ def run_rule_dataset(
         changed_only=changed_only,
         target_tasks=target_tasks,
     )
+    if strict and failed:
+        raise RuntimeError(f"Rule preprocessing failed: {failed} files")
 
 
 def run_pipeline(
@@ -212,6 +242,7 @@ def run_pipeline(
     ocr_dpi: int = DEFAULT_OCR_DPI,
     file_exts: set[str] | None = None,
     targets: TargetMap | None = None,
+    strict: bool = False,
 ) -> None:
     for name in selected_datasets(dataset):
         dataset_targets = (targets or {}).get(name)
@@ -227,6 +258,7 @@ def run_pipeline(
                         file_exts=None,
                         source_scope=source_scope,
                         targets=dataset_targets,
+                        strict=strict,
                     )
             else:
                 run_rule_dataset(
@@ -236,6 +268,7 @@ def run_pipeline(
                     chunk_overlap=chunk_overlap,
                     file_exts=rule_exts,
                     targets=dataset_targets,
+                    strict=strict,
                 )
         else:
             run_web_dataset(
@@ -249,6 +282,7 @@ def run_pipeline(
                 ocr_dpi=ocr_dpi,
                 file_exts=file_exts,
                 targets=dataset_targets,
+                strict=strict,
             )
 
 

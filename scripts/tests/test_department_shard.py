@@ -1,8 +1,9 @@
-"""Daily department crawl: one slice a day, gentle on the shared school server."""
+"""Daily full-scope coverage, isolated partitions and safe state acknowledgement."""
 
 from __future__ import annotations
 
 import subprocess
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -27,10 +28,10 @@ def shard_args(**overrides):
 
 
 class DepartmentShardTests(unittest.TestCase):
-    def test_slices_cover_every_department_once_without_ce(self):
+    def test_slices_cover_every_department_once_including_ce(self):
         slices = [recent.department_shard(f"{n}/3", DEPARTMENTS) for n in range(3)]
-        self.assertEqual(sorted(name for part in slices for name in part), sorted(set(DEPARTMENTS) - {"ce"}))
-        self.assertEqual(["chem", "me"], slices[0])  # sorted: chem english mae me physics stat
+        self.assertEqual(sorted(name for part in slices for name in part), sorted(set(DEPARTMENTS)))
+        self.assertEqual(len(DEPARTMENTS), len(set(name for part in slices for name in part)))
 
     def test_bad_shard_spec_is_rejected(self):
         for spec in ("3/3", "-1/3", "0/0"):
@@ -98,12 +99,17 @@ class DepartmentShardRunTests(unittest.TestCase):
         self.assertEqual(["a", "b", "c"], calls["crawl"])
         self.assertEqual([], done)
 
-    def test_time_budget_leaves_the_rest_for_next_turn(self):
+    def test_time_budget_marks_unvisited_departments_as_incomplete(self):
         clock = iter([0.0, 0.0, 61.0, 61.0])
         with patch.object(recent.time, "monotonic", side_effect=lambda: next(clock)):
             calls, done, error, _ = self.run_shard(["chem", "me", "stat"], time_budget_minutes=1)
         self.assertEqual(["chem"], calls["crawl"])
         self.assertEqual(["chem"], done)
+        self.assertIn("department(s) failed", str(error))
+
+    def test_skipping_database_loading_never_acknowledges_crawl_state(self):
+        _, done, error, _ = self.run_shard(["chem"], skip_load=True)
+        self.assertEqual([], done)
         self.assertIsNone(error)
 
 
@@ -112,10 +118,6 @@ class FixedDailySetTests(unittest.TestCase):
         with patch.object(recent, "crawl_dataset", side_effect=subprocess.CalledProcessError(1, ["x"])):
             with self.assertRaises(subprocess.CalledProcessError):
                 recent.crawl_datasets(["ce", "pknu_notice"], shard_args(department_shard=None))
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class StudentLifeSpecialPagesTests(unittest.TestCase):
@@ -137,3 +139,80 @@ class StudentLifeSpecialPagesTests(unittest.TestCase):
 
     def test_daily_guide_run_is_unchanged(self):
         self.assertEqual(len(self.run_mode("guide")), 1)
+
+
+class DailyCoverageTests(unittest.TestCase):
+    def test_plan_uses_enabled_categories_and_includes_every_department_partition_each_day(self):
+        from scripts.vectorization.daily_update import build_matrix
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            department_file = root / "scripts/crawlers/departments/registry.json"
+            pages_file = root / "scripts/crawlers/main/pages.json"
+            department_file.parent.mkdir(parents=True)
+            pages_file.parent.mkdir(parents=True)
+            department_file.write_text(json.dumps({"departments": [
+                {"dataset": name, "enabled": True, "sections": [{"enabled": True}]}
+                for name in DEPARTMENTS
+            ]}), encoding="utf-8")
+            pages_file.write_text(json.dumps({"pages": [
+                {"page_id": 1, "enabled": True, "category_path": ["student", "guide"]},
+                {"page_id": 2, "enabled": True, "category_path": ["community", "notice"]},
+                {"page_id": 3, "enabled": True, "category_path": ["community", "notice"]},
+                {"page_id": 4, "enabled": False, "category_path": ["excluded"]},
+            ]}), encoding="utf-8")
+            units = build_matrix(root)["include"]
+        partitions = [unit["partition"] for unit in units if unit["scope"] == "department"]
+        self.assertCountEqual(DEPARTMENTS, [name for spec in partitions
+                                           for name in recent.department_shard(spec, DEPARTMENTS)])
+        self.assertEqual({"community", "student"}, {u["category"] for u in units if u["scope"] == "main"})
+        self.assertEqual(1, sum(u["scope"] == "rule" for u in units))
+        self.assertTrue(all(u["scope"] != "pknu_syllabus" for u in units))
+
+    def test_failed_main_scope_cannot_stage_its_shared_state(self):
+        from scripts.vectorization.daily_update import state_paths
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "state").mkdir()
+            for name in ("pknu_notice", "pknu_student_life", "rule", "pknu_syllabus"):
+                (root / "state" / (name + ".json")).write_text("{}", encoding="utf-8")
+            self.assertEqual([], state_paths("main", [], root))
+            self.assertEqual({"pknu_notice.json", "pknu_student_life.json"},
+                             {p.name for p in state_paths("main", ["pknu_main"], root)})
+
+    def test_rule_defaults_do_not_use_smoke_limits(self):
+        args = recent.parse_args(["--dataset", "rule"])
+        with patch.object(recent, "run_command") as run:
+            recent.crawl_dataset("rule", args)
+        self.assertNotIn("--max-law-items", run.call_args.args[0])
+        self.assertNotIn("--max-bylaw-pages", run.call_args.args[0])
+
+    def test_main_category_routes_only_enabled_pages_and_keeps_canonical_dataset(self):
+        from scripts.crawlers.main.routes import MainRoute
+        routes = {1: MainRoute(1, "notice", ("커뮤니티", "공지")),
+                  2: MainRoute(2, "static", ("대학생활", "안내"))}
+        with patch("scripts.crawlers.main.routes.ROUTES", routes):
+            args = recent.parse_args(["--dataset", "pknu_main", "--main-category", "커뮤니티"])
+            with patch.object(recent, "run_command") as run:
+                recent.crawl_dataset("pknu_main", args)
+        command = run.call_args.args[0]
+        selected = command[command.index("--page-ids") + 1:command.index("--board-pages")]
+        self.assertEqual(["1"], selected)
+        self.assertIn("--fail-on-partial", command)
+
+    def test_priorities_can_be_deferred_without_skipping_ingestion(self):
+        args = SimpleNamespace(load_batch_size=200, skip_priority_refresh=True)
+        with patch.object(recent, "load_to_supabase", return_value=1) as load:
+            recent.load_recent(["pknu_main"], args)
+        self.assertEqual("pknu_main", load.call_args.kwargs["dataset"])
+        self.assertFalse(load.call_args.kwargs["refresh_priorities"])
+
+    def test_vector_failure_is_not_acknowledged_as_success(self):
+        args = SimpleNamespace(dry_run=False, vector_batch_size=2)
+        with patch.object(recent, "make_recent_embedder", return_value=object()), \
+             patch.object(recent, "run_vectorization", return_value={"num_files_failed": 1}):
+            with self.assertRaisesRegex(RuntimeError, "state must not advance"):
+                recent.vectorize_recent(["pknu_main"], {"pknu_main": [Path("document.json")]}, args)
+
+
+if __name__ == "__main__":
+    unittest.main()

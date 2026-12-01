@@ -12,6 +12,7 @@ from app.retrieval import (
     _explicit_attachment_candidates,
     _fetch_rpc_responses,
     _focused_document_chunks,
+    _recent_capstone_documents,
     _term_title_chunks,
     _title_anchor_chunks,
     search,
@@ -42,6 +43,57 @@ class FakeClient:
 
 
 class FetchRpcResponsesTests(unittest.TestCase):
+    def test_latest_capstone_attachment_stays_with_its_own_dated_notice(self):
+        def row(title, url, date=None, kind="post"):
+            return {"title": title, "url": url, "metadata": {"published_at": date, "source_kind": kind}}
+
+        current = row("캡스톤디자인 참가 신청", "new", "2026-11-26T08:00:00+09:00")
+        current_attachment = row("캡스톤디자인 참가 신청", "new", kind="attachment")
+        older_attachment = row("캡스톤디자인 지원사업 신청", "old", "2026-09-02", "attachment")
+        unrelated = row("장학 신청서", "other", "2026-11-29", "attachment")
+        assert _recent_capstone_documents([unrelated, older_attachment, current, current_attachment]) == [current, current_attachment]
+
+    def test_syllabus_keyword_call_is_skipped_when_scope_would_reject_all_its_hits(self):
+        rule = "match_rule_documents"
+        syllabus = "match_pknu_syllabus_documents"
+        empty = (SimpleNamespace(data=[]), 0, None)
+
+        def responses(_client, names, _payload, _counts, _query, *, skip_lexical_for=(), **_kwargs):
+            return {**dict.fromkeys(names, empty),
+                    **{f"{name}_lexical": empty for name in names if name not in skip_lexical_for}}
+
+        options = dict(rpc_names=[rule, syllabus], embedding=[1.0], top_k=2, first_stage_k=4,
+                       min_similarity=.3, scope_check=lambda row: True)
+        with patch("app.retrieval._fetch_rpc_responses", side_effect=responses) as fetch:
+            search(None, **options, query_text="성적 열람 기간은 언제야?")
+            self.assertEqual(fetch.call_args.kwargs["skip_lexical_for"], frozenset({syllabus}))
+            search(None, **options, query_text="수업의 성적 평가 기준이 궁금해")
+            self.assertNotIn("skip_lexical_for", fetch.call_args.kwargs)
+
+    def test_general_policy_skips_only_unscoped_department_keyword_search(self):
+        department = "match_rag_documents"
+        central = ["match_pknu_main_documents", "match_rule_documents"]
+        rpc_names = [department, *central]
+        empty = (SimpleNamespace(data=[]), 0, None)
+
+        def responses(_client, names, _payload, _counts, _query, *, skip_lexical_for=(), **_kwargs):
+            return {**dict.fromkeys(names, empty),
+                    **{f"{name}_lexical": empty for name in names if name not in skip_lexical_for}}
+
+        options = dict(rpc_names=rpc_names, embedding=[1.0], top_k=2, first_stage_k=4,
+                       min_similarity=.3, query_text="일반 휴학신청 서류", capture_trace=True)
+        with patch("app.retrieval._fetch_rpc_responses", side_effect=responses) as fetch:
+            result = search(None, **options)
+            self.assertEqual(result.trace["parameters"]["skipped_lexical_rpcs"], [department])
+            self.assertEqual(fetch.call_args.kwargs["skip_lexical_for"], frozenset({department}))
+            self.assertEqual({channel["rpc_name"] for channel in result.channels},
+                             {*rpc_names, *(f"{name}_lexical" for name in central)})
+
+            result = search(None, **options, per_rpc_metadata_filters={department: {"ingestion_dataset": "ce"}})
+            self.assertEqual(result.trace["parameters"]["skipped_lexical_rpcs"], [])
+            self.assertNotIn("skip_lexical_for", fetch.call_args.kwargs)
+            self.assertIn(f"{department}_lexical", {channel["rpc_name"] for channel in result.channels})
+
     def test_reviewed_campus_source_reaches_answer_evidence_when_search_misses(self):
         rpc_name = "match_pknu_main_documents"
         empty = (SimpleNamespace(data=[]), 1, None)
@@ -190,6 +242,45 @@ class FetchRpcResponsesTests(unittest.TestCase):
         lookup.ilike.assert_called_once_with("title", "%교수%자녀%강의%수강%성적%평가%공정성%")
         fetch_chunks.assert_called_once_with(client, "rule_sources", "rule_chunks", ["rule"])
         self.assertEqual([row["id"] for row in rows], ["rule-chunk"])
+
+    def test_requested_official_document_reaches_results_after_hybrid_search_misses(self):
+        for family, title, question, passage, title_filter in (
+            ("pknu_main", "타대학 이수학점 인정안내", "해외복수학위를 제외한 타 대학 수학 기간과 연장 범위",
+             "타 대학 수학기간은 1년 이내로 하되 필요시 1년의 범위 내에서 연장할 수 있다. "
+             "다만 해외복수학위 취득을 위한 수학기간에는 적용하지 않는다.", "in_"),
+            ("pknu_main", "사회봉사리더십센터", "사회 봉사 리더십 센터가 실적을 관리하고 동아리 봉사도 지원하나요?",
+             "센터는 대학의 봉사프로그램을 지속적으로 지원한다. "
+             "주요기능 - 봉사자 교육 및 봉사실적 총괄 관리 - 개인별, 동아리별, 단체별 국내·외 봉사활동 지원", "in_"),
+            ("rule", "국립부경대학교 공학연구원 방재연구소 운영세칙(2025.03.24. 개정)",
+             "2025년 3월 개정 방재연구소 운영세칙에서 소장은 누구의 추천으로 임명되나요?",
+             "제4조(조직) 소장은 부교수 이상의 교원 중에서 원장의 추천으로 총장이 임명한다.", "ilike"),
+        ):
+            with self.subTest(title=title):
+                lookup = Mock()
+                for method in ("select", "eq", "in_", "ilike", "order", "limit"):
+                    getattr(lookup, method).return_value = lookup
+                lookup.execute.return_value = SimpleNamespace(data=[{"id": "official"}])
+                client = SimpleNamespace(table=Mock(return_value=lookup))
+                source = {"id": "official", "title": title, "url": "https://www.pknu.ac.kr/test"}
+                chunk = {"id": "official-0", "source_id": "official", "chunk_index": 0, "embedding": [1.0],
+                         "content": f"문서제목: {title}\n본문: {passage}"}
+                rpc_name = f"match_{family}_documents"
+                fetched = {rpc_name: (SimpleNamespace(data=[]), 1, None),
+                           f"{rpc_name}_lexical": (None, 1, RuntimeError("keyword search timed out"))}
+                with patch("app.retrieval._fetch_rpc_responses", return_value=fetched), \
+                        patch("app.retrieval._title_anchor_chunks", return_value=[]), \
+                        patch("app.retrieval._term_title_chunks", return_value=[]), \
+                        patch("app.retrieval._fetch_notice_chunks", return_value=([source], [chunk])):
+                    rows = search(client, rpc_names=[rpc_name], embedding=[1.0], top_k=2, first_stage_k=4,
+                                  min_similarity=.3, query_text=question, title_anchor=True)
+                client.table.assert_called_once_with(f"{family}_sources")
+                if title_filter == "in_":
+                    lookup.in_.assert_called_once_with("title", [title])
+                else:
+                    lookup.ilike.assert_called_once_with("title", "%방재%연구소%운영%세칙%")
+                self.assertEqual(rows[0]["url"], source["url"])
+                self.assertIn(passage, rows[0]["content"])
+                self.assertTrue(rows.degraded)
 
     def test_reviewed_fact_selection_keeps_the_original_scope(self):
         self.assertEqual(len(source_rows("교수 자녀가 부모 강의를 듣는데 필수과목이면 다른 분반으로 가나요?")), 1)

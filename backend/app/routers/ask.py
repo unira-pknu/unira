@@ -18,7 +18,7 @@ from ..deps import AppState, get_state
 from ..excerpts import extract_relevant_excerpt
 from ..evaluation import evidence_snapshot
 from ..evidence_context import supplement_neighbors
-from ..faculty import PERSON_FIELDS, PROFILE_FIELDS, profile_chunks
+from ..faculty import PERSON_FIELDS, PROFILE_FIELDS, profile_chunks, roster_research_chunks, roster_research_question
 from ..generation import generate_answer, generate_small_talk, stream_answer
 from ..query_rewrite import plan_question
 from ..query_plan import QuestionPlan, SearchTask, canonical_lookup_query, finish_plan, rule_plan
@@ -170,22 +170,27 @@ def _search_one(state: AppState, search_query: str, task: SearchTask | None = No
             and task.target.department_id and task.target.instructor
             and (PROFILE_FIELDS.search(task.text) or PERSON_FIELDS.search(task.text))
             and instructor_names(task.text) == {task.target.instructor}):
+        roster = roster_research_question(task.text)
         try:
-            profiles = profile_chunks(state.supabase, department=task.target.department_id,
-                                      name=task.target.instructor, question=search_query,
-                                      top_k=state.settings.rag_top_k)
-            profiles = [row for row in profiles if scope_reason(row, task) is None]
+            if roster:
+                faculty_rows = roster_research_chunks(state.supabase, department=task.target.department_id,
+                                                     question=task.text, top_k=state.settings.rag_top_k)
+            else:
+                faculty_rows = profile_chunks(state.supabase, department=task.target.department_id,
+                                              name=task.target.instructor, question=search_query,
+                                              top_k=state.settings.rag_top_k)
+            faculty_rows = [row for row in faculty_rows if scope_reason(row, task) is None]
         except Exception:
             logger.warning("faculty profile lookup failed; continuing with hybrid search", exc_info=True)
         else:
-            if profiles:
+            if faculty_rows:
                 reviewed = [row for row in reviewed_campus_rows(task.text) if scope_reason(row, task) is None]
                 trace = RetrievalTrace() if capture_trace else None
                 if trace is not None:
-                    trace.snapshot("faculty_profile_selected", profiles)
+                    trace.snapshot("faculty_roster_selected" if roster else "faculty_profile_selected", faculty_rows)
                     if reviewed:
                         trace.snapshot("reviewed_campus_sources", reviewed)
-                return SearchResults([*reviewed, *profiles][:state.settings.rag_top_k],
+                return SearchResults([*reviewed, *faculty_rows][:state.settings.rag_top_k],
                                      trace=trace.export() if trace is not None else None)
     embedding = state.embedder.encode_query(search_query)
     return search(

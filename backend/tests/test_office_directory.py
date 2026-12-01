@@ -25,6 +25,9 @@ from app.schemas import AskRequest
     ("총무과 어디야?", ("본관 503호",), ("미래관", "5111")),
     ("국제교류본부 대표 번호가 뭐예요?", ("051-629-6915",), ("6901", "미래관")),
     ("국제교류부 전화번호 알려줘", ("051-629-6901",), ("6915",)),
+    ("컴퓨터·인공지능공학부 사무실 연락처가 어떻게 되나요?", ("051-629-6261", "051-629-6263"), ("2131호",)),
+    ("대연캠퍼스 도서관 위치와 대표 전화번호가 궁금해요.", ("용소로 45", "051-629-6702~6706"), ("신선로", "5254")),
+    ("용당캠퍼스 공학도서관 전화번호 알려줘", ("051-629-5254~5255",), ("6702", "신선로")),
     ("미디어커뮤니케이션학부 사무실 위치와 연락처 알려줘", ("언론정보전공", "351호", "미디어ICT공학전공", "507호", "4620"), ()),
     ("미디어커뮤니케이션학부의 미디어ICT공학전공 사무실은 어디에 있어?", ("507호",), ("351호", "5475")),
     ("컴공 사무실 가려면 어디야?", ("누리관", "2131호"), ("6263",)),
@@ -81,3 +84,10 @@ def test_json_and_stream_return_same_office_facts_without_calling_model():
     assert not response.evaluation_evidence["generation"]["invalid_citation_indices"]
     assert all(source.uri == "https://www.pknu.ac.kr/main/279" for source in response.sources)
     state.openai.chat.completions.create.assert_not_called()
+
+
+def test_safety_office_accepts_spoken_room_number_and_uses_department_source():
+    result = lookup("안전공학전공 사무실에 찾아갈 때 캠퍼스 건물하고 문에 적힌 방 번호를 알려줘.")
+    assert result is not None
+    assert "대연캠퍼스 나래관(A23) 423호" in result.answer
+    assert [row["url"] for row in result.rows] == ["http://safety.pknu.ac.kr/safety/2067"]

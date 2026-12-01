@@ -735,7 +735,7 @@ def run_batch(
     file_exts: set[str] | None = None,
     changed_only: bool = False,
     target_tasks: list[tuple[str, Path, Path]] | None = None,
-) -> None:
+) -> int | None:
     docs_by_key, attachments_by_path = load_rule_json_index(json_root)
     tasks: list[tuple[str, Path, Path]] = []
     if target_tasks is not None:
@@ -846,6 +846,7 @@ def run_batch(
             skipped,
             failed,
         )
+    return failed
 
 
 def main() -> None:

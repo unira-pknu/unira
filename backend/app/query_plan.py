@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from . import department_focus as departments
 from .freshness import current_term, query_term, says_this_term
 from .course_identity import PROFILE_REFERENCE, instructor_name, instructor_names, course_level, is_course_list, is_single_offering_question, resolve_course_question
-from .document_focus import tuition_row_key
+from .document_focus import keep_document_query, tuition_row_key
 from .faculty import PERSON_FIELDS, PERSON_REFERENCE, PROFILE_FIELDS, ROSTER
 from .query_transform import normalize_search_terms
 
@@ -21,7 +21,27 @@ TOPICS = re.compile(r"휴학|복학|전과|복수전공|부전공|졸업|수강|
 REFERENT = re.compile(r"거기|그곳|그거|그것|해당\s*(?:신청|프로그램)|그\s*(?:신청|프로그램|장학금|부서)")
 _GENERIC_OFFICE = re.compile(r"(?<![가-힣A-Za-z])(?:학부|학과|전공)\s*사무실")
 _CONTACT_RE = re.compile(r"전화\s*번호|연락처")
-SCHOOL_ALIASES = {"부경대": "부경대학교", "제주대": "제주대학교", "부산대": "부산대학교", "창원대": "창원대학교", "충북대": "충북대학교", "인천대": "인천대학교"}
+_STAFF = re.compile(r"조교|직원|담당자")
+_STAFF_STATUS = re.compile(
+    r"(?:출근|퇴근|외근)\s*(?:했|하셨|하였|중|여부)|"
+    rf"(?:자리에|사무실에)\s*(?:(?:{_STAFF.pattern})(?:가|는|께서)?\s*)?(?:계시|계신|계세|있|없)|"
+    r"재실\s*(?:중|여부)|근무\s*(?:중|상태|여부)"
+)
+_CAPSTONE_RECENT_ATTACHMENT = re.compile(r"최근|최신|마지막")
+CAPSTONE_EVENTS = re.compile(r"삼성중공업|경진\s*대회|지원\s*사업|분반")
+_CAPSTONE_OWNER = re.compile(r"[가-힣·]{2,}(?:학과|학부|전공|대학|사업단|본부)")
+_DEPARTMENT_ATTACHMENT = re.compile(r"(?:첨부|붙임).{0,18}(?:교과목\s*)?이수표|(?:졸업작품|졸업논문)\s*제출\s*공지")
+SCHOOL_ALIASES = {
+    "부경대": "부경대학교", "제주대": "제주대학교", "부산대": "부산대학교", "창원대": "창원대학교",
+    "충북대": "충북대학교", "충남대": "충남대학교", "인천대": "인천대학교", "목포대": "목포대학교",
+    "부산외대": "부산외국어대학교", "부산외국어대": "부산외국어대학교",
+    "교원대": "한국교원대학교", "한국교원대": "한국교원대학교", "금오공대": "금오공과대학교",
+}
+_SCHOOL_NAMES = re.compile(
+    r"(?<![가-힣])(?:국립\s*)?([가-힣]{2,}대학교|"
+    + "|".join(sorted(SCHOOL_ALIASES, key=len, reverse=True))
+    + r")(?=$|\W|[의에은는이가을를와과도로]|으로|까지|부터)"
+)
 AUDIENCES = {"외국인": ("외국인", "유학생", "international student"), "내국인": ("내국인",),
              "대학원": ("대학원", "석사", "박사"), "학부": ("학부생", "학부과정"),
              "신입생": ("신입생", "신입학"), "편입생": ("편입생", "편입학"),
@@ -148,7 +168,7 @@ def department_identity(text: str) -> tuple[str | None, str | None]:
         if names:
             names = [max(names, key=lambda name: len(departments._stem(name)))]
     if not names and (person := instructor_name(text)):
-        label = re.search(rf"(?<![가-힣·])([가-힣·]+?)의?\s+{re.escape(person)}\s+(?:교수|명예\s*교수)", text)
+        label = re.search(rf"(?<![가-힣·])([가-힣·]+?)의?\s+(?:(?:쪽|소속)\s+)?{re.escape(person)}\s+(?:교수|명예\s*교수)", text)
         if label:
             short = departments.normalize(label[1])
             matches = {name for name in departments.DEPARTMENT_NAMES
@@ -285,7 +305,8 @@ def _ground_queries(original: str, queries: list[str], plan: QuestionPlan) -> li
         # E.g. "셔틀버스 노선" / "오늘 실시간 도착 시간": each sub-query
         # needs its subject, not just the generation prompt that sees both.
         topic = next(iter(topics))
-        queries = [query if topic in normalize_search_terms(query) else f"{topic} {query}" for query in queries]
+        queries = [query if topic in normalize_search_terms(query) or keep_document_query(query)
+                   else f"{topic} {query}" for query in queries]
     return queries
 
 
@@ -331,11 +352,20 @@ def resolve_context(question: str, history: list[dict]) -> tuple[str, bool]:
     return question, True
 
 
+def school_names(text: str) -> set[str]:
+    return {SCHOOL_ALIASES.get(name, name) for name in _SCHOOL_NAMES.findall(text)}
+
+
+def recent_capstone_attachment(text: str) -> bool:
+    return bool(re.search(r"캡스톤\s*디자인", text) and _CAPSTONE_RECENT_ATTACHMENT.search(text)
+                and re.search(r"첨부|붙임|파일명", text) and re.search(r"신청서|파일명|양식", text)
+                and not re.search(r"20\d{2}\s*(?:년|학년도)|[12]\s*학기", text))
+
+
 def target_for(text: str) -> Target:
-    school = next((full for alias, full in SCHOOL_ALIASES.items() if alias in text), None)
-    explicit = re.search(r"([가-힣]+대학교)", text)
-    if explicit:
-        school = explicit[1].removeprefix("국립")
+    schools = school_names(text)
+    external = schools - {"부경대학교"}
+    school = next(iter(external)) if len(external) == 1 else "부경대학교"
     name, identity = department_identity(text)
     subject = re.search(r"[가-힣A-Za-z0-9·]+(?:장학금|프로그램|센터|도서관)", text)
     if not subject and not TOPICS.search(text):
@@ -343,7 +373,7 @@ def target_for(text: str) -> Target:
     grade = GRADE_RE.search(text)
     admissions = admission_years(text)
     admission_year = admissions[0] if admissions else None
-    return Target(school=school or "부경대학교", subject=subject[0] if subject else next(iter(sorted(_subject_names(text), key=len, reverse=True)), None),
+    return Target(school=school, subject=subject[0] if subject else next(iter(sorted(_subject_names(text), key=len, reverse=True)), None),
                   department=name, department_id=identity, grade=int(grade[1]) if grade else None, admission_year=admission_year,
                   audiences=[key for key, words in AUDIENCES.items() if any(w in text.lower() for w in words)],
                   contexts=[key for key, pattern in PROGRAM_CONTEXTS.items() if re.search(pattern, text)],
@@ -357,11 +387,30 @@ def purpose_for(text: str) -> str:
     for purpose, pattern in (("contact", r"전화번호|연락처"), ("prerequisites", r"선수\s*과목"),
                              ("assessment", r"평가\s*(?:비율|방법)|배점"), ("textbook", r"교재"),
                              ("weekly", r"주차|주별"), ("instructor", r"담당\s*교수"),
-                             ("eligibility", r"자격|지원\s*조건"), ("deadline", r"언제|마감|기한"),
+                             ("eligibility", r"자격|지원\s*조건"),
+                             ("deadline", r"언제|마감|기한|(?:신청|납부|접수|모집|정정|제출)\s*(?:기간|일정)|발표\s*일"),
                              ("procedure", r"방법|절차|어떻게")):
         if re.search(pattern, text):
             return purpose
     return "general"
+
+
+def independent_policy_queries(question: str) -> list[str]:
+    """Split independently stated policy requests before exact-evidence shortcuts."""
+    parts = [
+        part.strip()
+        for part in re.split(r"(?<=[가-힣])(?:과|와|이랑|랑)\s+|\s+(?:및|그리고|별도로|아울러)\s+|[,，]", question)
+        if part.strip()
+    ]
+    if not 2 <= len(parts) <= 3:
+        return []
+    topics = [_subject_names(part) for part in parts]
+    if any(len(names) != 1 for names in topics) or len(set.union(*topics)) != len(parts):
+        return []
+    if any(purpose_for(part) not in {"eligibility", "procedure", "deadline"} for part in parts):
+        return []
+    parts[-1] = re.sub(r"\s+각각\s*(?:(?:알려|설명해)\s*(?:줘|주세요|주실래요))?[.!?]*$", "", parts[-1])
+    return parts
 
 
 def conditions_for(text: str) -> Conditions:
@@ -369,7 +418,8 @@ def conditions_for(text: str) -> Conditions:
     kind = "search"
     if is_course_list(text):
         kind = "courses"
-    elif re.search(r"공지|게시글|게시물", text) and re.search(r"최근|최신|마지막|새로", text):
+    elif (re.search(r"공지|게시글|게시물", text) and re.search(r"최근|최신|마지막|새로", text)
+          and not re.search(r"첨부|붙임|파일명|서식|양식|자격|제출\s*서류|신청\s*(?:기한|기간|방법)|마감", text)):
         kind = "latest"
     elif re.search(r"(?:오늘|지금|현재).{0,30}(?:신청\s*가능|신청할\s*수|모집\s*중|접수\s*중)|(?:신청\s*가능|모집\s*중|접수\s*중).{0,15}(?:목록|알려|있나)", text):
         kind = "open"
@@ -407,9 +457,46 @@ def rule_plan(question: str, history: list[dict] | None = None) -> QuestionPlan:
           and not re.search(r"어떻게|어디|방법|경로|메뉴", question)):
         plan.route = "refused"
         plan.clarification = "개인별 강의평가 제출 내역은 조회할 수 없습니다. 본인 계정으로 학교 포털에서 직접 확인해 주세요."
+    elif (_STAFF.search(question) and _STAFF_STATUS.search(question)
+          and not re.search(r"전화|연락처|문의처|내선|위치|가는\s*길|(?:업무|운영|근무)\s*시간", question)):
+        plan.route = "refused"
+        plan.clarification = "조교나 직원이 지금 자리에 있는지와 같은 실시간 근무 상태는 확인할 수 없어요."
+    elif recent_capstone_attachment(resolved) and not (
+        department_identity(resolved)[1] or _CAPSTONE_OWNER.search(resolved) or CAPSTONE_EVENTS.search(resolved)
+    ):
+        plan.route, plan.missing_fields = "clarification", ["subject"]
+        plan.clarification = (
+            "캡스톤디자인 신청서는 학과와 행사마다 달라요. "
+            "어느 학과 공지나 어떤 행사 공지의 신청서를 찾으시나요?"
+        )
+    elif (_DEPARTMENT_ATTACHMENT.search(resolved) and not department_identity(resolved)[1]
+          and not re.search(r'[“"][^”"]{5,}[”"]', resolved)):
+        plan.route, plan.missing_fields = "clarification", ["department"]
+        if re.search(r"졸업작품|졸업논문", resolved):
+            plan.clarification = (
+                "파일 형식과 제출 경로는 소속 학과의 졸업작품·졸업논문 공지에서 확인할 수 있어요. "
+                "어느 학부·전공의 어떤 학기 공지를 찾으시나요?"
+            )
+        else:
+            plan.clarification = (
+                "전공필수 과목은 전공과 입학연도에 따라 달라요. "
+                "어느 학부·전공의 몇 학번 이수표를 확인할까요?"
+            )
+    elif (len(set(re.findall(r"(?<!\d)20\d{2}\s*(?=학년도|학번)", resolved))) > 1
+          and re.search(r"입학|학번", resolved) and re.search(r"졸업\s*(?:요건|학점|조건|기준)", resolved)
+          and not department_identity(resolved)[1]):
+        plan.route, plan.missing_fields = "clarification", ["department"]
+        plan.clarification = "입학연도별 졸업요건은 적용 학과와 교육과정에 따라 달라요. 어느 학부나 전공을 비교할까요?"
+    elif ({"대연", "용당"} <= set(re.findall(r"(대연|용당)\s*캠퍼스", resolved))
+          and re.search(r"학과|학부|전공", resolved) and re.search(r"문의처|연락처|전화", resolved)
+          and not department_identity(resolved)[1]):
+        plan.route, plan.missing_fields = "clarification", ["department"]
+        plan.clarification = "연락처는 학과마다 달라요. 대연·용당캠퍼스 중 어느 학과의 문의처가 필요하신가요?"
     elif _GENERIC_OFFICE.search(resolved) and not _explicit_departments(resolved) and not TOPICS.search(resolved):
         plan.route, plan.missing_fields = "clarification", ["department"]
         plan.clarification = "어느 학부·학과·전공 사무실의 연락처가 필요하신가요?"
+        if _STAFF.search(question) and _STAFF_STATUS.search(question):
+            plan.clarification = "담당자가 지금 자리에 있는지는 확인할 수 없어요. " + plan.clarification
     elif ambiguous:
         plan.route, plan.missing_fields = "clarification", ["subject"]
         if PERSON_REFERENCE.search(question):
@@ -428,12 +515,13 @@ def finish_plan(plan: QuestionPlan, question: str, queries: list[str], payload: 
     if plan.route != "search":
         return plan
     academic_parts = graduation_and_scholarship_queries(plan.resolved_question)
-    if academic_parts:
-        queries, payload = academic_parts, None
+    if explicit_parts := academic_parts or independent_policy_queries(plan.resolved_question):
+        queries, payload = explicit_parts, None
     elif (is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
+            or keep_document_query(plan.resolved_question)
             or tuition_row_key(plan.resolved_question)
             or (PROFILE_REFERENCE.search(plan.resolved_question) and len(instructor_names(plan.resolved_question)) == 1)):
-        # Exact catalogue lookups do not depend on a model's wording or omissions.
+        # Exact lookups keep the user's wording and conditions.
         queries = [plan.resolved_question]
         payload = None
     if payload and payload.get("route") == "clarification" and isinstance(payload.get("missing_fields"), list):

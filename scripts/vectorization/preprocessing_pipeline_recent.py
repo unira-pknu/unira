@@ -50,6 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Run recent crawlers and preprocess only files updated by that run."
     )
     parser.add_argument("--dataset", choices=DATASET_CHOICES, default="all")
+    parser.add_argument("--main-category", help="Enabled main-site category directory; requires --dataset pknu_main.")
+    parser.add_argument("--skip-priority-refresh", action="store_true",
+                        help="Defer priority refresh to the separate daily maintenance job.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument(
         "--skip-crawl",
@@ -72,11 +75,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--student-life-mode",
         choices=["guide", "pages", "ebook", "all"],
-        default="guide",
+        default="all",
     )
-    parser.add_argument("--student-life-limit", type=int, default=5)
-    parser.add_argument("--rule-max-law-items", type=int, default=20)
-    parser.add_argument("--rule-max-bylaw-pages", type=int, default=2)
+    parser.add_argument("--student-life-limit", type=int, default=None)
+    parser.add_argument("--rule-max-law-items", type=int, default=None)
+    parser.add_argument("--rule-max-bylaw-pages", type=int, default=None)
     parser.add_argument("--chunk-size", type=int, default=900)
     parser.add_argument("--chunk-overlap", type=int, default=120)
     parser.add_argument(
@@ -116,9 +119,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--department-shard",
         metavar="N/M",
-        help="Crawl the N-th of M equal slices of the department datasets (ce excluded: "
-        "the daily run covers it) instead of --dataset. All department sites share one "
-        "school server, so the daily department run takes one slice per day.",
+        help="Crawl the N-th of M slices of enabled departments, including ce. "
+        "The daily workflow runs every slice, sequentially, on the same day.",
     )
     parser.add_argument(
         "--between-datasets-delay",
@@ -136,15 +138,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--completed-file",
         type=Path,
-        help="Department shard: append each department name here once it is crawled and "
-        "loaded, so the workflow can save exactly those crawl states even if the job is cut off.",
+        help="Append successfully crawled and loaded datasets; only these states may be saved.",
     )
     parser.add_argument(
         "--time-budget-minutes",
         type=float,
         default=None,
-        help="Department shard: do not start another department after this many minutes; "
-        "the rest wait for the slice's next turn.",
+        help="Optional department time budget; leaving datasets unvisited fails the run.",
     )
     return parser
 
@@ -155,7 +155,7 @@ def department_shard(spec: str, departments: Iterable[str]) -> list[str]:
     index, count = int(index_text), int(count_text)
     if count <= 0 or not 0 <= index < count:
         raise ValueError(f"--department-shard must be N/M with 0 <= N < M, got {spec!r}")
-    ordered = sorted(name for name in departments if name != "ce")
+    ordered = sorted(departments)
     return ordered[index::count]
 
 
@@ -175,9 +175,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--recent-pages must be positive")
     if args.student_life_limit is not None and args.student_life_limit <= 0:
         parser.error("--student-life-limit must be positive")
-    if args.rule_max_law_items <= 0:
+    if args.rule_max_law_items is not None and args.rule_max_law_items <= 0:
         parser.error("--rule-max-law-items must be positive")
-    if args.rule_max_bylaw_pages <= 0:
+    if args.rule_max_bylaw_pages is not None and args.rule_max_bylaw_pages <= 0:
         parser.error("--rule-max-bylaw-pages must be positive")
     if args.vector_batch_size <= 0:
         parser.error("--vector-batch-size must be positive")
@@ -198,6 +198,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--time-budget-minutes must be positive")
     if args.department_shard and args.skip_crawl:
         parser.error("--department-shard crawls each department; it cannot be combined with --skip-crawl")
+    if args.main_category:
+        from scripts.crawlers.main.routes import ROUTES
+        categories = {r.category_path[0] for r in ROUTES.values()}
+        if args.dataset != "pknu_main" or args.department_shard or args.main_category not in categories:
+            parser.error("--main-category requires --dataset pknu_main and an enabled category directory")
     return args
 
 
@@ -208,7 +213,18 @@ def run_command(command: list[str]) -> None:
 
 def crawl_dataset(name: str, args: argparse.Namespace) -> None:
     python = sys.executable
-    if name in DEPARTMENT_DATASETS:
+    if name == "pknu_main":
+        from scripts.crawlers.main.routes import ROUTES
+        category = getattr(args, "main_category", None)
+        page_ids = sorted(i for i, route in ROUTES.items()
+                          if category is None or route.category_path[0] == category)
+        if not page_ids:
+            raise ValueError("No enabled main-site pages selected")
+        if any(ROUTES[i].category_path[0] == "대학생활" for i in page_ids):
+            run_command([python, "scripts/crawlers/pknu_student_life.py", "--mode", "ebook"])
+        run_command([python, "-m", "scripts.crawlers.main.run", "--page-ids",
+                     *map(str, page_ids), "--board-pages", str(args.recent_pages), "--fail-on-partial"])
+    elif name in DEPARTMENT_DATASETS:
         run_command(
             [
                 python,
@@ -247,18 +263,12 @@ def crawl_dataset(name: str, args: argparse.Namespace) -> None:
             run_command([python, "-m", "scripts.crawlers.main.run", "--page-ids",
                          *(str(page_id) for page_id in SPECIAL_PAGE_IDS)])
     elif name == "rule":
-        run_command(
-            [
-                python,
-                "scripts/crawlers/pknu_rule.py",
-                "--laws",
-                "--bylaws",
-                "--max-law-items",
-                str(args.rule_max_law_items),
-                "--max-bylaw-pages",
-                str(args.rule_max_bylaw_pages),
-            ]
-        )
+        command = [python, "scripts/crawlers/pknu_rule.py", "--laws", "--bylaws"]
+        for option, value in (("--max-law-items", args.rule_max_law_items),
+                              ("--max-bylaw-pages", args.rule_max_bylaw_pages)):
+            if value is not None:
+                command.extend([option, str(value)])
+        run_command(command)
 
 
 def iter_files_changed_since(root: Path, since_ts: float, suffix: str | None = None) -> list[Path]:
@@ -281,7 +291,14 @@ def iter_files_changed_since(root: Path, since_ts: float, suffix: str | None = N
 def collect_targets(dataset_names: list[str], since_ts: float) -> dict[str, dict[str, list[Path]]]:
     targets: dict[str, dict[str, list[Path]]] = {}
     for name in dataset_names:
-        if name == "rule":
+        if name == "pknu_main":
+            from scripts.preprocessing.collected import group_sources, source_files
+            source = WEB_DATASETS[name].output_root
+            changed = (p for p in source_files(source) if p.stat().st_mtime >= since_ts)
+            groups = list(group_sources(source, changed))
+            targets[name] = {kind: sorted({p for _, k, _, paths in groups if k == kind for p in paths})
+                             for kind in ("json", "files")}
+        elif name == "rule":
             rule_root = PROJECT_ROOT / "files" / "rule" / "output"
             targets[name] = {
                 "json": iter_files_changed_since(rule_root / "json", since_ts, ".json"),
@@ -341,6 +358,21 @@ def collect_web_preprocessed_targets(
     target_kinds: dict[str, list[Path]],
 ) -> list[Path]:
     web_dataset = WEB_DATASETS[dataset]
+    if dataset == "pknu_main":
+        from scripts.preprocessing.collected import group_sources
+        paths = (p for paths in target_kinds.values() for p in paths)
+        outputs = []
+        for source_root, kind, relative, selected in group_sources(web_dataset.output_root, paths):
+            processed_root = web_dataset.preprocessed_root / kind / relative
+            for path in selected:
+                if path.suffix.lower() in ARCHIVE_EXTS:
+                    outputs.extend(collect_archive_outputs(path, source_root, processed_root))
+                else:
+                    output = ensure_output_path(path, source_root, processed_root,
+                                                layout="flat" if kind == "json" else "by_ext")
+                    if output.exists():
+                        outputs.append(output.resolve())
+        return sorted(set(outputs))
     outputs: list[Path] = []
     for path in target_kinds.get("json", []):
         try:
@@ -445,7 +477,7 @@ def vectorize_recent(
         log.info("[%s] Vectorizing %d recently preprocessed files", dataset, len(files))
         if embedder is None:
             embedder = make_recent_embedder(args)
-        run_vectorization(
+        summary = run_vectorization(
             input_root=roots["input_root"],
             output_root=roots["output_root"],
             project_root=PROJECT_ROOT,
@@ -456,6 +488,8 @@ def vectorize_recent(
             changed_only=False,
             target_files=files,
         )
+        if summary.get("num_files_failed"):
+            raise RuntimeError(f"[{dataset}] vectorization failed; crawl state must not advance")
         if not args.dry_run:
             vectorized.append(dataset)
     return vectorized
@@ -470,11 +504,15 @@ def load_recent(vectorized_datasets: list[str], args: argparse.Namespace) -> Non
         index_path = DATASET_PATHS[dataset]["output_root"] / "index.jsonl"
         log.info("[%s] Loading recent vector index to database", dataset)
         try:
+            options = {}
+            if getattr(args, "skip_priority_refresh", False):
+                options["refresh_priorities"] = False
             count = load_to_supabase(
                 index_path=index_path,
                 batch_size=args.load_batch_size,
                 dataset=dataset,
                 replace_sources=True,
+                **options,
             )
         except PriorityRefreshError:
             log.exception("[%s] loaded, priority refresh failed; continuing with the next dataset", dataset)
@@ -490,12 +528,18 @@ def main(argv: list[str] | None = None) -> None:
     configure_logging()
 
     if args.department_shard:
-        dataset_names = department_shard(args.department_shard, DEPARTMENT_DATASETS)
+        from scripts.crawlers.departments.config import load_registry
+        enabled = [name for name, config in load_registry().items() if config.crawl_ready]
+        dataset_names = department_shard(args.department_shard, enabled)
         log.info("Department shard %s: %s", args.department_shard, ", ".join(dataset_names))
         run_department_shard(dataset_names, args)
         return
 
     dataset_names = selected_datasets(args.dataset)
+    if args.dataset == "all":
+        from scripts.crawlers.departments.config import load_registry
+        enabled = {name for name, config in load_registry().items() if config.crawl_ready}
+        dataset_names = [name for name in dataset_names if name not in DEPARTMENT_DATASETS or name in enabled]
     crawl_failed: list[str] = []
     if args.skip_crawl:
         run_started_at = datetime.fromisoformat(args.since)
@@ -509,10 +553,20 @@ def main(argv: list[str] | None = None) -> None:
             log.error("Crawl failed for: %s", ", ".join(crawl_failed))
     if crawl_failed:
         raise RuntimeError(f"crawl failed for {len(crawl_failed)} dataset(s): {', '.join(crawl_failed)}")
+    if not (args.skip_load or args.skip_vectorization or args.dry_run):
+        for dataset in dataset_names:
+            record_completed(args.completed_file, dataset)
+
+
+def record_completed(path: Path | None, dataset: str) -> None:
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(dataset + "\n")
 
 
 def crawl_datasets(dataset_names: list[str], args: argparse.Namespace) -> list[str]:
-    """Crawl the fixed daily set (ce, notices, rules); the first failure stops the run."""
+    """Crawl selected datasets; workflow partitions isolate failures between scopes."""
     for dataset in dataset_names:
         crawl_dataset(dataset, args)
     return []
@@ -538,6 +592,7 @@ def run_department_shard(dataset_names: list[str], args: argparse.Namespace) -> 
                 "Time budget of %.0f minutes used; left for the next turn: %s",
                 args.time_budget_minutes, ", ".join(dataset_names[position:]),
             )
+            failed.extend(dataset_names[position:])
             break
         if position and args.between_datasets_delay:
             time.sleep(args.between_datasets_delay)
@@ -563,9 +618,8 @@ def run_department_shard(dataset_names: list[str], args: argparse.Namespace) -> 
             log.exception("[%s] crawled but preprocessing/loading failed", dataset)
             failed.append(dataset)
             continue
-        if args.completed_file:
-            with args.completed_file.open("a", encoding="utf-8") as handle:
-                handle.write(dataset + "\n")
+        if not any(getattr(args, flag, False) for flag in ("skip_load", "skip_vectorization", "dry_run")):
+            record_completed(args.completed_file, dataset)
         log.info("[%s] done (%d/%d)", dataset, position + 1, len(dataset_names))
     if failed:
         raise RuntimeError(f"{len(failed)} department(s) failed: {', '.join(failed)}")
@@ -591,7 +645,7 @@ def process_recent(dataset_names: list[str], run_started_at: datetime, args: arg
         return
 
     log.info("Preprocessing %d recently updated files", total)
-    for pipeline_dataset in (dataset_names if args.department_shard else [args.dataset]):
+    for pipeline_dataset in dataset_names:
         run_pipeline(
             dataset=pipeline_dataset,
             changed_only=False,
@@ -603,6 +657,7 @@ def process_recent(dataset_names: list[str], run_started_at: datetime, args: arg
             ocr_dpi=args.ocr_dpi,
             file_exts=args.file_exts,
             targets=targets,
+            strict=True,
         )
 
     if args.skip_vectorization:

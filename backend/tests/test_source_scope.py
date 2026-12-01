@@ -23,12 +23,65 @@ def test_named_exchange_excludes_another_track_and_season():
     assert scope_reason(matching, question) is None
 
 
+def test_exchange_school_aliases_reject_different_sender_and_recipient_universities():
+    question = task("부경대 학생이 2026학년도 여름 충남대 학점교류 신청은 몇 시까지였어?")
+    assert question.target.school == "충남대학교"
+    assert scope_reason({"title": "<2026학년도 하계 충북대학교 학점교류 안내>"}, question) == "different_exchange_school"
+    assert scope_reason({"title": "<2026학년도 하계 국립충남대학교 교류수학 안내>"}, question) is None
+    assert scope_reason({"title": "<2024학년도 하계 한국교원대학교 교류수학 안내>"},
+                        task("2024년 여름 인천대 교류수학 안내문 납부 은행")) == "different_exchange_school"
+
+
+def test_program_attachment_must_match_explicit_year_and_semester():
+    question = task("2024년 2학기 대학원혁신사업 DFC 프로젝트 신청서 계좌는 누구 명의야?")
+    old = {"title": "대학원혁신프로그램 대학원생 모집",
+           "metadata": {"archive_member_original_name": "2024-1학기 DFC 프로젝트 제출양식.hwp"}}
+    newer = {"title": "2026-2학기 DFC 프로젝트 신청 안내"}
+    assert scope_reason(old, question) == "different_document_term"
+    assert scope_reason(newer, question) == "different_document_year"
+
+
+def test_recent_capstone_attachment_does_not_borrow_another_event_form():
+    question = task("최근 캡스톤디자인 경진대회 공지에 첨부된 신청서 파일명 알려줘")
+    assert scope_reason({"title": "캡스톤디자인 분반 안내"}, question) == "different_capstone_event"
+    assert scope_reason({"title": "캡스톤디자인 경진 대회 참여 안내"}, question) is None
+
+
+def test_verified_notice_facts_are_bound_to_the_correct_source_and_period():
+    cases = [
+        ("2024년 여름 인천대 교류수학 안내문에서 수강료 납부 은행이랑 마감 시각을 찾아줘.",
+         "신한은행", "2024년 6월 11일 16:00"),
+        ("2026학년도 여름 충남대 학점교류 학생 접수는 4월 27일 몇 시에 닫혔어?",
+         "2026년 4월 27일", "12:00"),
+        ("2024년 2학기 대학원혁신사업 DFC 프로젝트 신청서에 적는 계좌는 누구 명의여야 하고 어떤 사본을 내야 해요?",
+         "본인 명의", "통장 사본"),
+        ("2026 PBS 영상 공모전에서 숏폼은 주제와 길이가 어떻게 정해져 있었어?", "1분", "공익광고"),
+        ("2026년 다문화·탈북학생 멘토링 멘토 모집에서 희망근로지 신청도 해야 했어요?", "희망근로지", "필요가 없"),
+    ]
+    for question, value, qualifier in cases:
+        rows = source_rows(question)
+        assert len(rows) == 1, question
+        assert scope_reason(rows[0], task(question)) is None
+        assert value in rows[0]["content"] and qualifier in rows[0]["content"]
+    assert not source_rows("2026년 2학기 DFC 프로젝트 신청서 계좌는 누구 명의여야 해요?")
+
+
 def test_explicit_edition_and_meal_week_are_checked():
     older = {"title": "도서관 운영세칙(개정2025.07.02.)"}
     assert scope_reason(older, task("2026년 6월 도서관 운영세칙의 면제 조건")) == "different_document_year"
     week = {"title": "교내 식당 주간 식단표: 9. 12.(월) ~ 9. 16.(금)", "metadata": {"published_at": "2022-09-08"}}
     assert scope_reason(week, task("2022년 9월 13일 라일락 점심 메뉴")) is None
     assert scope_reason(week, task("2022년 9월 19일 라일락 점심 메뉴")) == "different_meal_week"
+
+
+def test_named_research_rule_preserves_the_institute_and_amendment_month():
+    question = task("2025년 3월 개정 방재연구소 운영세칙의 소장 임명 기준은?")
+    current = {"title": "국립부경대학교 공학연구원 방재연구소 운영세칙(2025.03.24. 개정)"}
+    later = {"title": "국립부경대학교 공학연구원 방재연구소 운영세칙(개정 2025.06.05.)"}
+    different = {"title": "국립부경대학교 한국유엔평화연구소 운영세칙(2025.03.24. 개정)"}
+    assert scope_reason(current, question) is None
+    assert scope_reason(later, question) == "different_research_rule"
+    assert scope_reason(different, question) == "different_research_rule"
 
 
 def test_course_evaluation_app_must_match_mobile_navigation():

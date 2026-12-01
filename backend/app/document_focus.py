@@ -4,7 +4,21 @@ from __future__ import annotations
 
 import re
 
-from .query_transform import normalize_search_terms
+from .query_transform import attendance_credit_question, normalize_search_terms
+
+
+VOLUNTEER_CENTER = re.compile(r"사회\s*봉사\s*리더십\s*센터")
+STUDY_PERIOD = re.compile(r"타\s*대학\s*(?:교류\s*)?수학\s*기간|(?:국내|국외)\s*(?:대학\s*)?교류\s*수학\s*기간")
+_EXCHANGE_APPLICATION = re.compile(r"수학\s*희망\s*학기")
+_EXCHANGE_NOTICE = re.compile(r"학점\s*교류|교류\s*(?:수학|신청)|타\s*대학.{0,16}교류")
+_STUDENT_DEADLINE = re.compile(r"(?<![가-힣])학생\s*(?:의\s*)?(?:신청|접수)\s*(?:기한|마감(?:일시|일)?)\s*[:：]?\s*")
+_EXCHANGE_DATE = re.compile(r"(?:20\d{2}\s*년?\s*[.\-/]?\s*)?\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*[.일]?\s*(?:\([월화수목금토일]\))?(?:\s*\d{1,2}:\d{2})?")
+_LEAVE_DURATION = re.compile(r"일반\s*휴학|(?:군(?:입대)?|병역)\s*휴학")
+_RESEARCH_RULE = re.compile(r"(?<![가-힣A-Za-z0-9·ㆍ])([가-힣A-Za-z0-9·ㆍ]{2,30})\s*연구소\s*(?:의\s*)?운영\s*세칙")
+_VOLUNTEER_FUNCTIONS = re.compile(r"봉사\s*실적|실적.{0,12}관리|관리.{0,12}실적|동아리.{0,10}봉사|봉사.{0,12}지원")
+_STUDY_PERIOD_PASSAGE = re.compile(r"수학\s*기간[^\n]{0,160}연장")
+_VOLUNTEER_PASSAGE = re.compile(r"봉사\s*실적\s*총괄\s*관리[\s\S]{0,100}동아리별")
+_DIRECTOR_APPOINTMENT = re.compile(r"소장[^.!?\n]{0,100}(?:추천|임명)")
 
 
 _CAMPUS_MENUS = (
@@ -14,6 +28,7 @@ _CAMPUS_MENUS = (
     (r"증명서.{0,18}(?:발급|뽑)|(?:무인|24시간).{0,12}발급기", ("제증명발급 안내",)),
     (r"교내.{0,15}주차|주차.{0,12}(?:정기권|요금)|정기\s*주차\s*권", ("주차요금",)),
     (r"백경이|뿌공이|교목|상징.{0,6}(?:나무|동물)", ("상징물",)),
+    (r"워커\s*하우스", ("워커하우스",)),
     (r"역사\s*갤러리", ("부경대 역사갤러리",)),
     (r"(?:캠퍼스|대학)\s*투어|고등학교.{0,42}(?:입시|입학).{0,24}(?:접수|신청|전화|연락)", ("투어신청",)),
     (r"기록(?:관|물).{0,16}(?:기증|기부)|기증\s*자료.{0,16}(?:보존|보관)", ("기록물 기증 안내",)),
@@ -26,7 +41,11 @@ _CAMPUS_MENUS = (
     (r"성적자율삭제", ("성적자율삭제",)),
     (r"(?:등록금|학비).{0,60}(?:현금\s*영수증|0\s*원|전액\s*감면)", ("등록금 납부 Q&A",)),
     (r"학적부|개명.{0,16}(?:이름|증빙|정정)", ("학적부기재사항",)),
-    (r"사회\s*봉사|봉사.{0,10}(?:교양|학점)", ("사회봉사과목 이수안내",)),
+    (VOLUNTEER_CENTER.pattern, ("사회봉사리더십센터",)),
+    (r"사회\s*봉사(?!\s*리더십\s*센터)|봉사.{0,10}(?:교양|학점)", ("사회봉사과목 이수안내",)),
+    (STUDY_PERIOD.pattern, ("타대학 이수학점 인정안내",)),
+    (_EXCHANGE_APPLICATION.pattern, ("타대학 이수학점 인정안내",)),
+    (r"학부제\s*전공\s*배정|전공\s*변경.{0,16}(?:정의|뜻|무엇|뭐)|(?:같은|동일)\s*학부.{0,28}(?:다른\s*전공|전공.{0,6}변경)", ("학부제 전공배정",)),
     (r"재입학", ("재입학",)),
     (r"국가\s*장학금?\s*(?:[IⅠ1]\s*유형|제?1\s*유형)|국가\s*장학금?.{0,8}첫\s*학기", ("국가장학",)),
     (r"교환학생.{0,24}(?:평점|자격|몇\s*학기)", ("교환학생프로그램",)),
@@ -50,6 +69,11 @@ _FACILITIES = {
 }
 _MEAL_HEADING = re.compile(r"(라일락|다래락|들락날락|한미락|라운지오)\s*\|?\s*구분\s*[/|]")
 _MEAL_QUESTION = re.compile(r"식단|메뉴|식당|중식|석식|점심|저녁|정식")
+_MEAL_DAY = re.compile(r"(\d{1,2})\s*월\s*(\d{1,2})\s*일")
+_MEAL_ROW = re.compile(r"(?<![가-힣])(조식|중식|석식)(?:\s+(?:선택식|정식|일품|단품))?\s*[/|]\s*")
+_MEAL_CELL = re.compile(r"[ \t]+[/|][ \t]+")
+_MEAL_HOURS = re.compile(r"^(?:Open\s+\d{1,2}:\d{2}\s+Close\s+\d{1,2}:\d{2})(?:\s|$)", re.I)
+_MAP_ROOM = re.compile(r"(?<![\w-])(\d{2,5}(?:-\d+)?[A-Za-z]?)\s*·\s*")
 _MEAL_WEEK = re.compile(r"(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?\s*(?:\([월화수목금토일]\))?\s*[~～–-]\s*(\d{1,2})\s*\.\s*(\d{1,2})")
 _ENROLLMENT_APP = re.compile(r"수강\s*신청\s*앱")
 _PORTAL_APP = re.compile(r"포털\s*앱")
@@ -89,15 +113,73 @@ def course_evaluation_app_mismatch(question: str, content: str) -> bool:
 _ARTICLE = r"제\s*(\d+)\s*조(?:\s*의\s*(\d+))?"
 _ARTICLE_HEADING = re.compile(_ARTICLE + r"\s*[(（]")
 _ASKED_DATE = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*년(?:도)?(?:\s*(\d{1,2})\s*월(?:\s*(\d{1,2})\s*일)?)?")
+_RULE_TITLE_DATE = re.compile(r"(?<!\d)((?:19|20)\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})(?!\d)")
+_SHORT_RULE_DATE = re.compile(r"(?<!\d)(\d{2})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?!\d)|(?:개정\s*|\()(\d{2})(\d{2})(\d{2})(?!\d)")
 _HISTORY_ROW = re.compile(r"(?<!\S)((?:19|20)\d{2})\s*[.년]\s*(\d{1,2})\s*[.월](?:\s*(\d{1,2})\s*[.일])?(?=\s|$)")
+
+
+def research_rule_name(question: str) -> str | None:
+    names = set(_RESEARCH_RULE.findall(question))
+    return next(iter(names)) if len(names) == 1 else None
+
+
+def keep_document_query(question: str) -> bool:
+    """Preserve a source title and the related facts in a single lookup."""
+    if re.search(r"[;\n]|그리고|별도로|아울러|비교", question):
+        return False
+    if any(not re.search(r"제외|빼고", clause) for clause in re.split(r"\?\s*(?=\S)", question)[1:]):
+        return False
+    return bool(
+        research_rule_name(question)
+        or STUDY_PERIOD.search(question)
+        or _EXCHANGE_APPLICATION.search(question)
+        or attendance_credit_question(question)
+        or (len(set(_LEAVE_DURATION.findall(question))) >= 2 and re.search(r"기간|제한|산입", question))
+        or rule_title_pattern(question)
+        or "학부제 전공배정" in menu_titles(question)
+        or (re.search(r"공고|공지", question) and re.search(r"첨부|붙임|파일명", question))
+        or (VOLUNTEER_CENTER.search(question) and _VOLUNTEER_FUNCTIONS.search(question))
+    )
+
+
+def research_rule_mismatch(question: str, title: str) -> bool:
+    wanted = research_rule_name(question)
+    if not wanted or re.search(r"비교|차이", question):
+        return False
+    actual = research_rule_name(title)
+    if not actual:
+        return False
+    if wanted.casefold() != actual.casefold():
+        return True
+    dates = set(_ASKED_DATE.findall(question)) | set(_RULE_TITLE_DATE.findall(question))
+    editions = set(_RULE_TITLE_DATE.findall(title))
+    if len(dates) != 1 or len(editions) != 1:
+        return False
+    return any(expected and int(expected) != int(value)
+               for expected, value in zip(next(iter(dates)), next(iter(editions))))
 
 
 def rule_title_pattern(question: str) -> str:
     """Identify a specific repository rule before generic ranking."""
+    if name := research_rule_name(question):
+        return f"%{name}%연구소%운영%세칙%"
+    if re.search(r"직장\s*어린이집.{0,16}운영\s*세칙", question):
+        return "%직장어린이집%운영세칙%"
+    if re.search(r"다전공.{0,18}지침", question) and re.search(r"학생\s*설계\s*전공", question):
+        return "%다전공%설치%운영%지침%"
+    if re.search(r"소\s*단위\s*전공|마이크로\s*(?:전공|디그리)", question) and re.search(r"이수|수료|신청|운영\s*지침", question):
+        return "%소단위전공%운영%지침%"
+    if re.search(r"교직\s*과정", question) and not re.search(r"복수\s*전공", question):
+        if re.search(r"신청|자격|선발", question):
+            return "%교원양성%운영%지침%"
     if re.search(r"도서관.{0,12}(?:장서|도서|책).{0,8}(?:폐기|처분)", question):
         return "%도서관%장서%폐기%업무지침%"
     if re.search(r"전공.{0,10}(?:교육과정|교과목|수업).{0,14}(?:공유|나눠\s*쓰|공동\s*활용)", question) and re.search(r"규정|지침|공유제", question):
         return "%전공교육과정%공유제%지침%"
+    if re.search(r"시설.{0,32}(?:사용|이용|빌리|빌릴|빌려)|(?:시설|공간)\s*대관", question) and re.search(r"허가|승인|허락", question) and re.search(r"지침|규정", question):
+        return "%시설물%사용%허가%지침%"
+    if re.search(r"학생\s*생활관", question) and re.search(r"외박.*수칙|수칙.*외박", question):
+        return "%학생생활관%생활수칙%"
     if _ENROLLMENT_CERTIFICATE.search(question) and re.search(r"규정|지침", question):
         return "%학력증명서%발급%처리%지침%"
     if (_EXPLICIT_RULE_VERSION.search(question) or not re.search(r"자녀|부모", question)
@@ -105,6 +187,23 @@ def rule_title_pattern(question: str) -> str:
             or not re.search(r"수강|필수\s*(?:교과)?과목|분반", question)):
         return ""
     return "%교수%자녀%강의%수강%성적%평가%공정성%"
+
+
+def rule_edition_mismatch(question: str, title: str) -> bool:
+    """Compare the requested month or day when a named rule has an edition date."""
+    pattern = rule_title_pattern(question)
+    if not pattern or not re.search(pattern.strip("%").replace("%", ".*"), title):
+        return False
+    requested = set(_ASKED_DATE.findall(question)) | set(_RULE_TITLE_DATE.findall(question))
+    actual = set(_RULE_TITLE_DATE.findall(title))
+    if not actual:
+        for short in _SHORT_RULE_DATE.findall(title):
+            y, m, d = short[:3] if short[0] else short[3:]
+            actual.add(("20" + y, m, d))
+    if len(requested) != 1 or len(actual) != 1:
+        return False
+    return any(expected and int(expected) != int(value)
+               for expected, value in zip(next(iter(requested)), next(iter(actual))))
 
 
 def article_passage(content: str, question: str, *, title: str = "") -> str:
@@ -147,12 +246,34 @@ def history_passage(content: str, question: str, title: str) -> str:
 
 def passage_cue(question: str, title: str) -> re.Pattern | None:
     """Identify the requested passage within a verified source title."""
+    if title == "타대학 이수학점 인정안내" and STUDY_PERIOD.search(question):
+        return _STUDY_PERIOD_PASSAGE
+    if title == "타대학 이수학점 인정안내" and _EXCHANGE_APPLICATION.search(question):
+        return re.compile(r"수학\s*희망\s*학기\s*2\s*개월\s*이전")
+    if title == "상징물" and re.search(r"백경이|뿌공이", question):
+        return re.compile(r"향유고래|부산\s*갈매기")
+    if "워커하우스" in title and "사령부" in question:
+        return re.compile(r"미\s*(?:제\s*)?8\s*군\s*사령부")
+    if title == "사회봉사리더십센터" and _VOLUNTEER_FUNCTIONS.search(question):
+        return _VOLUNTEER_PASSAGE
+    if ("소장" in question and re.search(r"임명|추천", question)
+            and research_rule_name(question) and research_rule_name(title)
+            and not research_rule_mismatch(question, title)):
+        return _DIRECTOR_APPOINTMENT
     if title == "기록물 기증 안내" and re.search(r"보존|보관", question):
         return _ARCHIVE_STORAGE
     if re.search(r"장서\s*폐기\s*업무\s*지침", title) and re.search(r"폐기율|퍼센트|비율|%", question):
         return _LIBRARY_DISCARD_RATE
     if re.search(r"전공교육과정\s*공유제", title) and re.search(r"정의|용어|명칭|뭐라고|무엇", question):
         return _COURSE_SHARING_DEFINITION
+    if title == "성적" and attendance_credit_question(question):
+        return re.compile(r"수업시간\s*(?:수\s*)?의\s*3분의\s*2|출석.{0,20}3분의\s*2")
+    if title == "학부제 전공배정" and re.search(r"전공\s*변경|다른\s*전공", question):
+        return re.compile(r"전공\s*변경.{0,30}최초로\s*배정")
+    if re.search(r"시설물\s*사용\s*(?:및\s*)?허가", title) and rule_title_pattern(question):
+        return re.compile(r"총무과가\s*이를\s*담당[^\n]{0,100}체육시설물은\s*체육진흥원")
+    if re.search(r"생활관\s*생활수칙", title) and "외박" in question:
+        return re.compile(r"외박.{0,130}생활관\s*홈페이지.{0,100}외박\s*대장")
     if re.search(r"학력증명서\s*발급\s*처리", title) and _ENROLLMENT_CERTIFICATE.search(question) and re.search(r"대상|요건|조건|누가|등록|어떤", question):
         return _ENROLLED_STUDENT
     if "등록금 납부 Q&A" in title:
@@ -160,9 +281,30 @@ def passage_cue(question: str, title: str) -> re.Pattern | None:
             return _TUITION_RECEIPT
         if re.search(r"0\s*원|전액\s*감면", question):
             return _ZERO_TUITION_REGISTRATION
+        if re.search(r"가상\s*계좌|두\s*번|나눠\s*(?:서\s*)?(?:내|납부)", question):
+            return re.compile(r"금액이\s*정확히\s*일치.{0,55}분할\s*입금\s*불가")
     if title == "컴퓨터공학전공" and re.search(r"전공\s*(?:필수|공통)|전필", question):
         return _CORE_COURSE_ROW
     return None
+
+
+def exchange_student_deadline_question(question: str, title: str) -> bool:
+    return bool(_EXCHANGE_NOTICE.search(title) and _EXCHANGE_NOTICE.search(question)
+                and re.search(r"신청|접수", question) and re.search(r"기한|마감|언제|몇\s*시|닫혔", question)
+                and not re.search(r"추천|공문|대학.{0,8}제출|어디|제출처|신청\s*방법|장학", question))
+
+
+def exchange_student_deadline_passage(content: str, question: str, title: str) -> str:
+    """Keep a directly labelled student deadline separate from staff submission dates."""
+    if not exchange_student_deadline_question(question, title):
+        return ""
+    student = _STUDENT_DEADLINE.search(content)
+    if not student or not (deadline := _EXCHANGE_DATE.match(content, student.end())):
+        return ""
+    lines = [content[student.start():deadline.end()].strip()]
+    if "휴학생" in question and (eligibility := re.search(r"휴학생[^\n.!?]{0,80}?교류[^\n.!?]{0,15}?불가", content)):
+        lines.insert(0, eligibility[0])
+    return "\n".join(lines)
 
 
 def tuition_row_key(question: str) -> str:
@@ -200,6 +342,8 @@ def menu_titles(question: str, *, department: bool = False) -> list[str]:
     titles = [title for pattern, values in rules if re.search(pattern, question, re.IGNORECASE) for title in values]
     if not department and _course_evaluation_navigation(question):
         titles.append("강의평가")
+    if not department and attendance_credit_question(question):
+        titles.append("성적")
     if not department and re.search(r"택시|도로명|주소|지하철|환승|출구|부산역", question):
         campuses = [campus for campus in ("대연", "용당") if re.search(rf"{campus}\s*캠", question)]
         if len(campuses) == 1:
@@ -224,6 +368,52 @@ def meal_passage(content: str, facility: str) -> str:
         if len(passage) <= 4000:
             return passage.strip()
     return ""
+
+
+def dated_meal_passage(passage: str, question: str, facility: str) -> str | None:
+    """Select a date column only when the flattened header and meal cells align."""
+    targets = {tuple(map(int, match)) for match in _MEAL_DAY.findall(question)}
+    meals = [label for label, pattern in (("조식", r"조식|아침"), ("중식", r"중식|점심"), ("석식", r"석식|저녁"))
+             if re.search(pattern, question)]
+    if len(targets) != 1 or len(meals) > 1:
+        return None
+    rows = list(_MEAL_ROW.finditer(passage))
+    header = passage[:rows[0].start()] if rows else ""
+    dates = [tuple(map(int, match)) for match in _MEAL_DAY.findall(header)]
+    month, day = next(iter(targets))
+    date = f"{month}월 {day}일"
+    found = []
+    if (month, day) in dates and len(dates) == len(set(dates)):
+        column = dates.index((month, day))
+        for index, row in enumerate(rows):
+            if meals and row[1] != meals[0]:
+                continue
+            end = rows[index + 1].start() if index + 1 < len(rows) else len(passage)
+            cells = _MEAL_CELL.split(passage[row.end():end].strip().rstrip("/|").strip())
+            if _MEAL_HOURS.match(cells[-1]):
+                cells.pop()
+            category = ""
+            if len(cells) == len(dates) + 1 and cells[0] in {"정식", "일품", "특식", "단품"}:
+                category = f" {cells.pop(0)}"
+            if len(cells) == len(dates) and cells[column].strip():
+                found.append(f"{date} {row[1]}{category} | {cells[column].strip()}")
+    return f"{facility}\n" + "\n".join(found) if found else ""
+
+
+def campus_room_passage(content: str, question: str, title: str) -> str:
+    """Keep each campus-map room number with the label that follows it."""
+    if not re.search(r"(?:대연|용당)캠퍼스\s*건물\s*안내", title) or not re.search(r"사무실|호실|방\s*번호", question):
+        return ""
+    rooms = list(_MAP_ROOM.finditer(content))
+    matches = []
+    compact_question = re.sub(r"\s+", "", question)
+    for index, room in enumerate(rooms[:-1]):
+        label = content[room.end():rooms[index + 1].start()].strip()
+        if match := re.fullmatch(r"(.{2,35}?)\s*사무실", label):
+            entity = re.sub(r"\s+", "", match[1])
+            if entity in compact_question:
+                matches.append(f"{room[1]}호 | {label}")
+    return "\n".join(dict.fromkeys(matches))
 
 
 def meal_date_mismatch(question: str, title: str, published_at: str) -> bool:

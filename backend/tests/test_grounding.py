@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 from app import generation
 from app.grounding import miscited_numbers, unsupported_numbers
+from app.reviewed_campus_sources import source_rows
 
 SOURCES = [
     "졸업하려면 몇 학점?",
@@ -101,6 +102,23 @@ class GenerateAnswerRetryTests(unittest.TestCase):
         self.assertEqual("**3.50 이상**입니다[1].", _answer(client))
         self.assertEqual(1, len(client.calls))
 
+    def test_generic_return_schedule_preserves_reviewed_rule_and_cited_notice(self):
+        question = "복학 신청 기간을 알려줘."
+        notice = "2026학년도 2학기 신청은 8월 3일부터 10월 8일까지였고 이미 종료됐습니다. [2]"
+        rows = source_rows(question) + [{"content": notice, "metadata": {"reviewed_campus_source": True}}]
+        client = FakeClient(notice)
+        answer = _answer(client, question=question, rows=rows)
+        self.assertIn("수업일수 3분의 1선까지 신청합니다. [1]", answer)
+        self.assertIn("미복학 제적 처리될 수 있습니다. [1]", answer)
+        self.assertTrue(answer.endswith(notice))
+        self.assertEqual(1, len(client.calls))
+
+    def test_named_term_does_not_automatically_prepend_general_rule(self):
+        rows = source_rows("복학 신청 기간을 알려줘.")
+        client = FakeClient("관련 정보를 찾을 수 없습니다.")
+        answer = _answer(client, question="다음 학기 복학 신청 기간은 언제인가요?", rows=rows)
+        self.assertEqual("관련 정보를 찾을 수 없습니다.", answer)
+
     def test_unsupported_question_or_history_figure_is_not_evidence(self):
         contexts = [
             {"question": "졸업하려면 130학점이면 되나요?"},
@@ -175,6 +193,16 @@ class StreamAnswerTests(unittest.TestCase):
             [("token", "**3.50 "), ("token", "이상**입니다[1]."), ("final", "**3.50 이상**입니다[1].")],
             self.run_stream(client),
         )
+        self.assertEqual(1, len(calls))
+
+    def test_generic_return_schedule_keeps_verified_rule_without_a_supplement(self):
+        question = "복학 신청 기간을 알려줘."
+        client, calls = self.client(["관련 정보를 찾을 수 없습니다."])
+        events = self.run_stream(client, question=question, rows=source_rows(question))
+        self.assertEqual("replace", events[-2][0])
+        self.assertIn("수업일수 3분의 1선까지 신청합니다. [1]", events[-2][1])
+        self.assertNotIn("관련 정보를 찾을 수 없습니다.", events[-2][1])
+        self.assertEqual(("final", events[-2][1]), events[-1])
         self.assertEqual(1, len(calls))
 
     def test_invented_figure_is_rewritten_after_streaming(self):

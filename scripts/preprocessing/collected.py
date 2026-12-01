@@ -70,6 +70,27 @@ def worker_scopes(root: Path, workers: int = 1, worker_index: int = 0):
     return sorted(scopes(root), key=lambda scope: scope[0])[worker_index::workers]
 
 
+def group_sources(source: Path, paths):
+    """Use the same category roots for full and scheduled incremental processing."""
+    groups: dict[tuple[Path, str], list[Path]] = {}
+    for path in paths:
+        ext = path.suffix.lower()
+        if ext not in SUPPORTED_EXTS:
+            continue
+        if ext == ".json" and not (is_crawler_document(path) or is_structured_main_document(path)):
+            continue
+        relative = path.relative_to(source)
+        kind = "json" if ext == ".json" else "files"
+        input_root = (source.joinpath(*relative.parts[:relative.parts.index(kind) + 1])
+                      if kind in relative.parts else source)
+        groups.setdefault((input_root, kind), []).append(path)
+    for (input_root, kind), targets in sorted(groups.items()):
+        relative = input_root.relative_to(source)
+        if input_root.name == kind:
+            relative = relative.parent
+        yield input_root, kind, relative, targets
+
+
 def run(root: Path, *, dry_run: bool, pdf_ocr: str, workers: int = 1, worker_index: int = 0,
         force: bool = False) -> None:
     assigned = worker_scopes(root, workers, worker_index)
@@ -80,26 +101,7 @@ def run(root: Path, *, dry_run: bool, pdf_ocr: str, workers: int = 1, worker_ind
                              chunk_overlap=120, file_exts=None)
             logging.info("[DATASET-DONE] %s", name)
             continue
-        groups: dict[tuple[Path, str], list[Path]] = {}
-        for path in source_files(source):
-            ext = path.suffix.lower()
-            if ext not in SUPPORTED_EXTS:
-                continue
-            if ext == ".json" and not (is_crawler_document(path) or is_structured_main_document(path)):
-                continue
-            # Preserve category roots and join attachments to their sibling JSON.
-            relative = path.relative_to(source)
-            kind = "json" if ext == ".json" else "files"
-            if kind in relative.parts:
-                index = relative.parts.index(kind)
-                input_root = source.joinpath(*relative.parts[:index + 1])
-            else:
-                input_root = source
-            groups.setdefault((input_root, kind), []).append(path)
-        for (input_root, kind), targets in sorted(groups.items()):
-            relative = input_root.relative_to(source)
-            if input_root.name == kind:
-                relative = relative.parent
+        for input_root, kind, relative, targets in group_sources(source, source_files(source)):
             run_batch(input_root=input_root, output_root=output / kind / relative,
                       output_json_root=input_root if kind == "json" else input_root.parent / "json",
                       project_root=root, failed_from_log=None, dry_run=dry_run,

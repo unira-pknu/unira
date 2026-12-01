@@ -6,22 +6,32 @@ from datetime import date
 from urllib.parse import urlparse
 
 from . import department_focus as departments
-from .document_focus import course_evaluation_app_mismatch, meal_date_mismatch
-from .query_plan import AUDIENCES, PROGRAM_CONTEXTS, SCHOOL_ALIASES, SearchTask, department_catalog
+from .document_focus import course_evaluation_app_mismatch, meal_date_mismatch, research_rule_mismatch, rule_edition_mismatch
+from .query_plan import (
+    AUDIENCES, CAPSTONE_EVENTS, PROGRAM_CONTEXTS, SCHOOL_ALIASES, SearchTask, department_catalog,
+    recent_capstone_attachment, school_names,
+)
 from .query_transform import named_document_request
 
 
 _EXCHANGE_TRACKS = ("혁신융합대학", "혁신공유대학", "디지털신기술", "공유대학")
 _SEASONS = {"summer": r"하기|하계|여름", "winter": r"동기|동계|겨울"}
+_EXCHANGE = re.compile(r"학점\s*교류|교류\s*(?:수학|신청)|타\s*대학.{0,45}교류")
+_DATED_PROGRAM = re.compile(r"\bDFC\b|다문화.{0,5}탈북\s*학생.{0,10}멘토링|\bPBS\b.{0,12}영상\s*공모전", re.I)
+_PROGRAM_YEAR = re.compile(r"(?<!\d)(20\d{2})(?=\s*(?:년|학년도|[.-]\s*[12](?!\d)))")
+_PROGRAM_TERM = re.compile(r"(?<!\d)(20\d{2})\s*(?:학년도|년)?\s*[-.]?\s*([12])\s*학기")
 _FORM_LENGTH = re.compile(r"글자\s*수|몇\s*(?:글자|자)|글자\s*제한|분량|자\s*이내")
 _PERSONAL_APPLICATION = re.compile(r"제가|저는|나는|나도|저도|(?:신청|지원)\s*할\s*수|(?:신청|지원)\s*가능")
 
 
 def _dated_document_mismatch(title: str, task: SearchTask) -> str | None:
     text = task.text
-    exchange = bool(re.search(r"학점\s*교류|교류\s*수학|교류\s*신청", text)
-                    and re.search(r"학점\s*교류|교류\s*수학|교류\s*신청", title))
+    exchange = bool(_EXCHANGE.search(text) and _EXCHANGE.search(title))
     if exchange:
+        requested_school = school_names(text) - {"부경대학교"}
+        document_schools = school_names(title) - {"부경대학교"}
+        if requested_school and document_schools and requested_school.isdisjoint(document_schools):
+            return "different_exchange_school"
         track = next((name for name in _EXCHANGE_TRACKS if name in title), None)
         if track and track not in text:
             return "different_exchange_track"
@@ -33,11 +43,19 @@ def _dated_document_mismatch(title: str, task: SearchTask) -> str | None:
                          and re.search(r"개정|게시|20\d{2}\s*년\s*\d{1,2}\s*월", text))
     named_event = bool(re.search(r"졸업사정|공모전|채용상담회|교환학생.*모집", text)
                        and re.search(r"졸업사정|공모전|채용상담회|교환학생.*모집", title))
-    if exchange or named_edition or named_event:
-        question_years = set(re.findall(r"(?<!\d)(20\d{2})(?=\s*(?:년|학년도))", text))
+    programs = [set(re.sub(r"[^a-z0-9가-힣]", "", match.casefold()) for match in _DATED_PROGRAM.findall(value))
+                for value in (text, title)]
+    named_program = bool(programs[0] & programs[1])
+    if exchange or named_edition or named_event or named_program:
+        question_years = set(_PROGRAM_YEAR.findall(text))
         title_years = set(re.findall(r"(?<!\d)(20\d{2})(?!\d)", title))
         if len(question_years) == 1 and len(title_years) == 1 and question_years != title_years:
             return "different_document_year"
+    if named_program:
+        requested_terms = set(_PROGRAM_TERM.findall(text))
+        document_terms = set(_PROGRAM_TERM.findall(title))
+        if len(requested_terms) == len(document_terms) == 1 and requested_terms != document_terms:
+            return "different_document_term"
     return None
 
 
@@ -65,7 +83,9 @@ def scope_reason(row: dict, task: SearchTask) -> str | None:
     m = row.get("metadata") or {}
     title = str(m.get("doc_title") or row.get("title") or "")
     content = str(row.get("content") or "")
-    document_lookup = named_document_request(task.text, title)
+    document_lookup = named_document_request(task.text, title) or (
+        m.get("rpc_name") == "reviewed_campus_sources" and m.get("reviewed_document_fact")
+    )
     reviewed_form_length = bool(
         m.get("reviewed_campus_source") and m.get("attachment_name") and task.purpose == "general"
         and re.search(r"자기\s*소개서|자소서", task.text) and _FORM_LENGTH.search(task.text)
@@ -97,11 +117,16 @@ def scope_reason(row: dict, task: SearchTask) -> str | None:
         except ValueError:
             pass
     if task.conditions.kind == "search":
+        if research_rule_mismatch(task.text, title):
+            return "different_research_rule"
+        if rule_edition_mismatch(task.text, title):
+            return "different_rule_edition"
         if meal_date_mismatch(task.text, title, str(m.get("published_at") or m.get("date") or "")):
             return "different_meal_week"
         if course_evaluation_app_mismatch(task.text, f"{title}\n{content}"):
             return "different_course_evaluation_app"
-        if mismatch := _dated_document_mismatch(title, task):
+        title_with_attachment = title + " " + str(m.get("archive_member_original_name") or m.get("attachment_name") or "")
+        if mismatch := _dated_document_mismatch(title_with_attachment, task):
             return mismatch
         for context, pattern in PROGRAM_CONTEXTS.items():
             if not document_lookup and context not in target.contexts and re.search(pattern, title):
@@ -140,6 +165,13 @@ def scope_reason(row: dict, task: SearchTask) -> str | None:
     identity = source_department(row)
     if target.department_id and identity and identity != target.department_id:
         return "different_department"
+    if recent_capstone_attachment(task.text) and re.search(r"캡스톤\s*디자인", title):
+        asked_events = {re.sub(r"\s+", "", name) for name in CAPSTONE_EVENTS.findall(task.text)}
+        heading_events = {re.sub(r"\s+", "", name) for name in CAPSTONE_EVENTS.findall(title)}
+        if asked_events and not asked_events.issubset(heading_events):
+            return "different_capstone_event"
+        if target.department_id and target.department and not identity and departments.normalize(target.department) not in departments.normalize(title):
+            return "department_unverified"
     # Several majors share one dataset (e.g. ce). A dataset match alone must
     # not make a sibling major's explicit curriculum heading applicable.
     if target.department:

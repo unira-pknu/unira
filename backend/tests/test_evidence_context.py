@@ -51,6 +51,43 @@ def test_flattened_meal_table_uses_the_named_cafeteria_and_keeps_the_day_header(
     assert "다래락" not in shown
 
 
+def test_dated_meal_keeps_tuesday_column_with_inline_slashes_and_operating_hours():
+    content = ("라일락 구분 / Monday / Tuesday / Wednesday / Thursday / Friday / 운영정보 "
+               "9월 12일 / 9월 13일 / 9월 14일 / 9월 15일 / 9월 16일 "
+               "중식 / 정식 / 대체휴일 / 잡곡밥/건강현미밥 북어미역국 돈육불고기 / "
+               "콩나물국 생선까스 / 닭볶음 / 제육오징어볶음 / Open 11:30 Close 14:00 ☎ 629-7515 / "
+               "석식 선택식 / 석식 운영 중단")
+    shown = select_evidence(content, question="9월 13일 라일락 점심 메뉴", target_chars=80,
+                            metadata={"doc_title": "교내 식당 주간 식단표"})
+    assert shown == "라일락\n9월 13일 중식 정식 | 잡곡밥/건강현미밥 북어미역국 돈육불고기"
+
+
+def test_dated_meal_does_not_shift_columns_when_one_cell_is_missing():
+    content = ("라일락 구분 / Monday / Tuesday / Wednesday / 운영정보 9월 12일 / 9월 13일 / 9월 14일 "
+               "중식 / 휴일 / 콩나물국 / Open 11:30 Close 14:00")
+    shown = select_evidence(content, question="9월 13일 라일락 점심 메뉴", target_chars=300,
+                            metadata={"doc_title": "교내 식당 주간 식단표"})
+    assert "대응하는 행을 확인하지 못했습니다" in shown
+    assert "콩나물국" not in shown
+
+
+def test_flattened_map_keeps_office_number_separate_from_classroom_number():
+    content = "422 · 신임교원 실험실 423 · 안전공학과사무실 424 · 안전공학과 전공 강의실3"
+    shown = select_evidence(content, question="안전공학과 사무실 방 번호 알려줘", target_chars=140,
+                            metadata={"doc_title": "대연캠퍼스 건물 안내"})
+    assert shown == "423호 | 안전공학과사무실"
+
+
+def test_exchange_excerpt_uses_student_deadline_instead_of_internal_recommendation():
+    content = ("휴학생의 경우 타 대학 계절수업 교류가 불가합니다. 학생 신청기한: 2025. 11. 7.(금) "
+               "학내 단과대학 추천기한: 2025. 11. 11.(화)")
+    shown = select_evidence(content, question="목포대 동계 교류수학 휴학생도 가능해? 학생 신청 마감은?", target_chars=60,
+                            metadata={"doc_title": "국립목포대학교 동계 계절수업 교류 수학 안내"})
+    assert "휴학생" in shown and "교류가 불가" in shown
+    assert "학생 신청기한: 2025. 11. 7.(금)" in shown
+    assert "2025. 11. 11." not in shown
+
+
 def test_flattened_regulation_keeps_requested_article_with_its_text():
     content = "제1조(목적) " + "행정 일반 안내입니다. " * 75 + "제2조(정의) 학생설계전공은 학생이 교육과정을 구성합니다."
     shown = select_evidence(content, question="제2조 학생설계전공의 정의", target_chars=70)

@@ -41,7 +41,11 @@ def test_qualified_examples_named_departments_and_common_sources_are_preserved(a
     assert not scope_problems(answer, rows, question, today=TODAY)
 
 
-@pytest.mark.parametrize("period", ["2026년 1월 21일(수)부터 1월 27일(화)까지", "2026. 1. 21. ~ 1. 27."])
+@pytest.mark.parametrize("period", [
+    "2026년 1월 21일(수)부터 1월 27일(화)까지",
+    "2026. 1. 21. ~ 1. 27.",
+    "2026. 1. 21.(수) 09:00 ~ 1. 27.(화) 18:00",
+])
 def test_expired_application_range_cannot_be_presented_as_available(period):
     assert scope_problems(f"졸업유예 신청은 {period} 가능합니다[1].", [], "졸업유예 언제 신청하나요?", today=TODAY)
 

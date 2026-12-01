@@ -119,6 +119,15 @@ _SHORT_QUERY_YEAR = re.compile(
     r"^\s*(2\d)\s*(년|학년도)(?=$|\s)(?!\s*(?:동안|간\b|전\b|전에|후\b|후에|넘게|이상|이하|정도))"
 )
 _SEASONAL_SEMESTER = re.compile(r"(?<!\d)(20\d{2})\s*(?:학년도|년)\s*(봄|가을)\s*학기")
+_MOCK_TOEIC = re.compile(r"토익\s*모의\s*시험|모의\s*(?:토익|시험\s*토익)")
+_MISSED_CLASSES = re.compile(r"(?:수업|강의)(?:을|를)?\s*빠(?:져도|지더라도|져|지면)")
+_ATTENDANCE_AMOUNT = re.compile(r"최소|적어도|얼마나|어느\s*정도|몇\s*(?:번|시간|퍼센트|%|분의)|비율")
+
+
+def attendance_credit_question(text: str) -> bool:
+    """Recognize credit eligibility measured by attendance, including spoken wording."""
+    return bool("학점" in text and _ATTENDANCE_AMOUNT.search(text)
+                and ("출석" in text or _MISSED_CLASSES.search(text)))
 
 
 def normalize_search_terms(text: str) -> str:
@@ -129,6 +138,9 @@ def normalize_search_terms(text: str) -> str:
     text = _VOLUNTARY_GRADE_DELETION.sub("성적자율삭제", text)
     text = _COMBINED_DEGREE.sub("학·석사연계과정", text)
     text = _PRIMARY_RESEARCH.sub("주연구분야", text)
+    text = _MOCK_TOEIC.sub("모의토익", text)
+    if attendance_credit_question(text):
+        text = _MISSED_CLASSES.sub("최소 출석 기준", text)
     text = re.sub(r"성적[ \t]*(?:우수[ \t]*)?장학금", "성적우수장학금", text)
     text = re.sub(r"졸업[ \t]*(?:요건|조건|기준)", "졸업요건", text)
     return re.sub(
