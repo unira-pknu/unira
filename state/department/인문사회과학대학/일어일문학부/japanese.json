@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "japanese",
-  "updated_at": "2026-11-29T09:51:50+09:00",
+  "updated_at": "2026-12-01T19:13:28+09:00",
   "items": {
     "http://japanese.pknu.ac.kr/japanese/4336": {
       "source_id": "http://japanese.pknu.ac.kr/japanese/4336",
@@ -73,12 +73,12 @@
       "source_id": "http://japanese.pknu.ac.kr/japanese/4347",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-14T10:50:26+09:00",
+      "last_seen_at": "2026-12-01T19:04:56+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 472,
+      "last_no": 473,
       "name": "학사안내",
-      "updated_at": "2026-11-14T10:50:26+09:00"
+      "updated_at": "2026-12-01T19:04:56+09:00"
     },
     "http://japanese.pknu.ac.kr/japanese/4348": {
       "source_id": "http://japanese.pknu.ac.kr/japanese/4348",
@@ -117,12 +117,12 @@
       "source_id": "http://japanese.pknu.ac.kr/japanese/4328",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-14T11:03:38+09:00",
+      "last_seen_at": "2026-12-01T19:05:21+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 137,
+      "last_no": 138,
       "name": "대학원",
-      "updated_at": "2026-11-14T11:03:38+09:00"
+      "updated_at": "2026-12-01T19:05:21+09:00"
     },
     "http://japanese.pknu.ac.kr/japanese/4329": {
       "source_id": "http://japanese.pknu.ac.kr/japanese/4329",

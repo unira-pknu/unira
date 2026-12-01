@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "ps1",
-  "updated_at": "2026-11-29T10:41:08+09:00",
+  "updated_at": "2026-12-01T20:21:20+09:00",
   "items": {
     "https://icms.pknu.ac.kr/ps1/6396": {
       "source_id": "https://icms.pknu.ac.kr/ps1/6396",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-28T13:42:22+09:00",
+      "last_seen_at": "2026-12-01T20:18:42+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 142,
+      "last_no": 143,
       "name": "학사안내",
-      "updated_at": "2026-11-28T13:42:22+09:00"
+      "updated_at": "2026-12-01T20:18:42+09:00"
     },
     "https://icms.pknu.ac.kr/ps1/8115": {
       "source_id": "https://icms.pknu.ac.kr/ps1/8115",
@@ -183,12 +183,12 @@
       "source_id": "https://icms.pknu.ac.kr/ps1/7742",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-28T14:03:19+09:00",
+      "last_seen_at": "2026-12-01T20:20:28+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 1,
+      "last_no": 2,
       "name": "자료실",
-      "updated_at": "2026-11-28T14:03:19+09:00"
+      "updated_at": "2026-12-01T20:20:28+09:00"
     }
   }
 }

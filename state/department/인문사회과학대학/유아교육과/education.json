@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "education",
-  "updated_at": "2026-11-29T09:10:00+09:00",
+  "updated_at": "2026-12-01T18:15:07+09:00",
   "items": {
     "http://education.pknu.ac.kr/education/1552": {
       "source_id": "http://education.pknu.ac.kr/education/1552",
@@ -18,12 +18,12 @@
       "source_id": "http://education.pknu.ac.kr/education/1553",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-23T09:02:56+09:00",
+      "last_seen_at": "2026-12-01T18:11:12+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 355,
+      "last_no": 356,
       "name": "학부공지",
-      "updated_at": "2026-11-23T09:02:56+09:00"
+      "updated_at": "2026-12-01T18:11:12+09:00"
     },
     "http://education.pknu.ac.kr/education/1554": {
       "source_id": "http://education.pknu.ac.kr/education/1554",

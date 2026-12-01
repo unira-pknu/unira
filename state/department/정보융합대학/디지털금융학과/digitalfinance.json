@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "digitalfinance",
-  "updated_at": "2026-11-29T08:57:39+09:00",
+  "updated_at": "2026-12-01T18:01:02+09:00",
   "items": {
     "https://digitalfinance.pknu.ac.kr/digitalfinance/5498": {
       "source_id": "https://digitalfinance.pknu.ac.kr/digitalfinance/5498",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-28T10:45:56+09:00",
+      "last_seen_at": "2026-12-01T17:58:41+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 378,
+      "last_no": 381,
       "name": "공지사항",
-      "updated_at": "2026-11-28T10:45:56+09:00"
+      "updated_at": "2026-12-01T17:58:41+09:00"
     },
     "https://digitalfinance.pknu.ac.kr/digitalfinance/5748": {
       "source_id": "https://digitalfinance.pknu.ac.kr/digitalfinance/5748",

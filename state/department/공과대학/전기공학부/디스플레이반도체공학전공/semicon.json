@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "semicon",
-  "updated_at": "2026-11-29T10:57:31+09:00",
+  "updated_at": "2026-12-01T20:27:44+09:00",
   "items": {
     "https://semicon.pknu.ac.kr/semicon/3684": {
       "source_id": "https://semicon.pknu.ac.kr/semicon/3684",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-29T10:49:21+09:00",
+      "last_seen_at": "2026-12-01T20:27:07+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 585,
+      "last_no": 590,
       "name": "공지사항",
-      "updated_at": "2026-11-29T10:49:21+09:00"
+      "updated_at": "2026-12-01T20:27:07+09:00"
     },
     "https://semicon.pknu.ac.kr/semicon/4837": {
       "source_id": "https://semicon.pknu.ac.kr/semicon/4837",

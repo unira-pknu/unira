@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "microbiology",
-  "updated_at": "2026-11-29T10:13:34+09:00",
+  "updated_at": "2026-12-01T19:43:46+09:00",
   "items": {
     "http://microbiology.pknu.ac.kr/microbiology/388": {
       "source_id": "http://microbiology.pknu.ac.kr/microbiology/388",
@@ -18,23 +18,23 @@
       "source_id": "http://microbiology.pknu.ac.kr/microbiology/390",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-23T11:17:01+09:00",
+      "last_seen_at": "2026-12-01T19:39:56+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 168,
+      "last_no": 169,
       "name": "공지사항",
-      "updated_at": "2026-11-23T11:17:01+09:00"
+      "updated_at": "2026-12-01T19:39:56+09:00"
     },
     "http://microbiology.pknu.ac.kr/microbiology/516": {
       "source_id": "http://microbiology.pknu.ac.kr/microbiology/516",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-28T12:18:41+09:00",
+      "last_seen_at": "2026-12-01T19:41:41+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 7036,
+      "last_no": 7062,
       "name": "부경대학교 공지사항",
-      "updated_at": "2026-11-28T12:18:41+09:00"
+      "updated_at": "2026-12-01T19:41:41+09:00"
     },
     "http://microbiology.pknu.ac.kr/microbiology/391": {
       "source_id": "http://microbiology.pknu.ac.kr/microbiology/391",
