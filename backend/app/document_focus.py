@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from .query_transform import attendance_credit_question, normalize_search_terms
 
@@ -485,3 +485,151 @@ def calendar_listing(content: str) -> str:
         lines.append(f"- {key[0]}: {period}")
     title = f"{'·'.join(years)} 학사일정 (행사: 날짜)"
     return f"{head}본문: {title}\n" + "\n".join(lines)
+
+
+
+# "오늘 학식 메뉴 뭐야?" names neither a cafeteria nor a date, so the weekly
+# menu (main/399) never joined the candidates and the answer fell back to the
+# student-life guide PDF (measured 2026-12-01). These resolve the asked day and
+# collect that day's column of every cafeteria from the week's menu.
+_MENU_QUESTION = re.compile(r"학식|식단|메뉴|반찬|밥|중식|석식|조식|점심|저녁|아침")
+_NOT_MENU = re.compile(r"위치|어디|운영\s*시간|몇\s*시|전화|번호|가격|얼마|메뉴얼|매뉴얼")
+_RELATIVE_DAYS = (("그저께", -2), ("그제", -2), ("어제", -1), ("오늘", 0), ("내일", 1), ("모레", 2))
+
+
+def menu_target_date(question: str, today: date) -> date | None:
+    """The day a cafeteria-menu question asks about; today when none is named."""
+    if not _MENU_QUESTION.search(question) or _NOT_MENU.search(question):
+        return None
+    if not (_MEAL_QUESTION.search(question) or "학식" in question or "밥" in question):
+        return None
+    days = set(_MEAL_DAY.findall(question))
+    if len(days) > 1:
+        return None
+    if days:
+        month, day = map(int, next(iter(days)))
+        candidates = []
+        for year in (today.year - 1, today.year, today.year + 1):
+            try:
+                candidates.append(date(year, month, day))
+            except ValueError:
+                pass
+        return min(candidates, key=lambda value: abs((value - today).days)) if candidates else None
+    for word, offset in _RELATIVE_DAYS:
+        if word in question:
+            return today + timedelta(days=offset)
+    # Not "주간": the search planner may rewrite "학식 메뉴" as "주간 식단표".
+    if re.search(r"이번\s*주|다음\s*주|지난\s*주|일주일|요일", question):
+        return None
+    return today
+
+
+def menu_week_covers(title: str, published_at: str, target: date) -> bool:
+    """Whether a weekly menu titled "…: 11. 30.(월) ~ 12. 4.(금)" includes the
+    target day or the weekend right around it."""
+    if "식단표" not in title:
+        return False
+    week = _MEAL_WEEK.search(title)
+    published = re.match(r"(20\d{2})-(\d{2})-(\d{2})", published_at or "")
+    if week is None or published is None:
+        return False
+    first_month, first_day, last_month, last_day = map(int, week.groups())
+    posted = date(*map(int, published.groups()))
+    try:
+        start = date(posted.year + (1 if first_month < posted.month - 6 else 0), first_month, first_day)
+        end = date(start.year + (1 if last_month < first_month else 0), last_month, last_day)
+    except ValueError:
+        return False
+    return start - timedelta(days=2) <= target <= end + timedelta(days=2) and posted <= start + timedelta(days=1)
+
+
+_MENU_NAMES = re.compile(r"라일락|다래락|들락날락|한미락|타보로|라운지오")
+_MENU_HEADING = re.compile(r"구분\s*/")
+_MENU_ROW = re.compile(r"(?<![가-힣])(조식|중식|석식)\s*(\([^)]{0,60}\))?\s*/")
+_MENU_END = re.compile(r"/?\s*(?:Open\s+\d|\d{1,2}:\d{2}\s*[~～-]|☎|\*\s)")
+# A day's cell ends with its kimchi side; the cell itself contains " / " too
+# ("잡곡밥 / 현미밥", "발사믹 / 오렌지드레싱"), so " / " alone can't split days.
+_MENU_CELL_END = re.compile(r"((?:깍두기|배추김치|열무김치|총각김치|김치|겉절이|석박지))\s*/\s*")
+
+
+def merge_overlapping(bodies: list[str]) -> str:
+    """Join consecutive chunks, dropping the text a chunk repeats from the last."""
+    merged = ""
+    for body in bodies:
+        body = body.strip()
+        tail = merged[-40:]
+        if tail and tail in body:
+            body = body[body.rindex(tail) + len(tail):]
+        merged = f"{merged} {body}" if merged else body
+    return merged
+
+
+def _day_cells(row: str, count: int) -> list[str] | None:
+    parts = _MENU_CELL_END.split(row)
+    cells = ["".join(parts[index:index + 2]).strip(" /") for index in range(0, len(parts) - 1, 2)]
+    if parts[-1].strip(" /"):
+        cells.append(parts[-1].strip(" /"))
+    return cells if len(cells) == count and all(cells) else None
+
+
+def menu_day_digest(bodies: list[str], target: date, question: str, facility: str | None) -> str:
+    """Every cafeteria's rows for the target day, or a closed-day note.
+
+    Only rows whose day cells line up one-to-one with the date header are
+    used; anything else is left out rather than risk another day's menu.
+    """
+    weekday = "월화수목금토일"[target.weekday()]
+    label = f"{target.month}월 {target.day}일({weekday})"
+    if target.weekday() >= 5:
+        return f"{label}은 주말이라 주간 식단표(월–금)에 이 날짜의 식단이 없습니다."
+    text = merge_overlapping(bodies)
+    # The cafeteria is the last name right before "구분 /": the page intro
+    # lists every cafeteria ("…한미락 (한식레스토랑) 미래관 라일락 레스토랑 구분").
+    sections = []
+    for heading in _MENU_HEADING.finditer(text):
+        window = text[max(0, heading.start() - 30):heading.start()]
+        names = list(_MENU_NAMES.finditer(window))
+        if names:
+            name = names[-1]
+            # "타보로 (구.라운지오)": the old name in parentheses is not the label.
+            if len(names) > 1 and re.search(r"\(\s*구\s*\.?\s*$", window[:name.start()]):
+                name = names[-2]
+            sections.append((name[0], window[name.start():].strip(), heading.start(), heading.end()))
+    wanted = {facility, {"라운지오": "타보로"}.get(facility or "")} - {None, ""}
+    meals = [name for name, pattern in (("조식", r"조식|아침"), ("중식", r"중식|점심"), ("석식", r"석식|저녁"))
+             if re.search(pattern, question)]
+    found, standing_blocks = [], []
+    for index, (cafeteria, name, _start, body_start) in enumerate(sections):
+        if wanted and cafeteria not in wanted:
+            continue
+        end = sections[index + 1][2] - 30 if index + 1 < len(sections) else len(text)
+        body = text[body_start:max(body_start, end)]
+        rows = list(_MENU_ROW.finditer(body))
+        header = body[:rows[0].start()] if rows else body
+        dates = [tuple(map(int, match)) for match in _MEAL_DAY.findall(header)]
+        hours = re.search(r"(?:Open\s+\d{1,2}:\d{2}\s+Close\s+\d{1,2}:\d{2}|\d{1,2}:\d{2}\s*[~～-]\s*\d{1,2}:\d{2})", body)
+        lines = []
+        if dates and len(dates) == len(set(dates)) and (target.month, target.day) in dates:
+            column = dates.index((target.month, target.day))
+            for row_index, row in enumerate(rows):
+                if meals and row[1] not in meals:
+                    continue
+                row_end = rows[row_index + 1].start() if row_index + 1 < len(rows) else len(body)
+                cells_text = body[row.end():row_end]
+                stop = _MENU_END.search(cells_text)
+                cells = _day_cells(cells_text[:stop.start()] if stop else cells_text, len(dates))
+                if cells:
+                    price = f" {row[2]}" if row[2] else ""
+                    lines.append(f"{row[1]}{price}: {cells[column]}")
+        elif not dates and not rows and (facility or len(body) < 1500):
+            # 다래락·타보로 list a standing menu, the same every day.
+            standing = re.sub(r"/?\s*Open\s+\d{1,2}:\d{2}\s+Close\s+\d{1,2}:\d{2}\s*(?:☎\s*[\d-]+)?", " ", body)
+            standing = re.split(r"\*\s|■", standing)[0]
+            standing = re.sub(r"\s+", " ", standing).strip(" /")
+            lines.append("(날짜와 관계없는 상시 메뉴) " + (standing[:600] + "…" if len(standing) > 600 else standing))
+        if lines:
+            block = f"[{name}]" + (f" 운영 {hours[0]}" if hours else "") + "\n" + "\n".join(lines)
+            (standing_blocks if lines[0].startswith("(날짜와") else found).append(block)
+    if found or standing_blocks:
+        return f"{label} 교내 식당 식단 (주간 식단표에서 이 날짜 칸만 옮김)\n\n" + "\n\n".join(found + standing_blocks)
+    return ""
