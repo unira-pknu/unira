@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "safety",
-  "updated_at": "2026-11-26T14:37:50+09:00",
+  "updated_at": "2026-11-30T12:12:53+09:00",
   "items": {
     "http://safety.pknu.ac.kr/safety/3580": {
       "source_id": "http://safety.pknu.ac.kr/safety/3580",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-26T14:25:58+09:00",
+      "last_seen_at": "2026-11-30T12:10:44+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 533,
+      "last_no": 534,
       "name": "학부게시판",
-      "updated_at": "2026-11-26T14:25:58+09:00"
+      "updated_at": "2026-11-30T12:10:44+09:00"
     },
     "http://safety.pknu.ac.kr/safety/2082": {
       "source_id": "http://safety.pknu.ac.kr/safety/2082",

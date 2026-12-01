@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "dataset": "semicon",
+  "updated_at": "2026-11-29T10:57:31+09:00",
+  "items": {
+    "https://semicon.pknu.ac.kr/semicon/3684": {
+      "source_id": "https://semicon.pknu.ac.kr/semicon/3684",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T10:49:21+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 585,
+      "name": "공지사항",
+      "updated_at": "2026-11-29T10:49:21+09:00"
+    },
+    "https://semicon.pknu.ac.kr/semicon/4837": {
+      "source_id": "https://semicon.pknu.ac.kr/semicon/4837",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T10:53:34+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 156,
+      "name": "프로그램·취업정보",
+      "updated_at": "2026-11-29T10:53:34+09:00"
+    },
+    "https://semicon.pknu.ac.kr/semicon/3685": {
+      "source_id": "https://semicon.pknu.ac.kr/semicon/3685",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T10:54:36+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 10,
+      "name": "신입생게시판",
+      "updated_at": "2026-11-29T10:54:36+09:00"
+    },
+    "https://semicon.pknu.ac.kr/semicon/6382": {
+      "source_id": "https://semicon.pknu.ac.kr/semicon/6382",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T10:54:45+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 3,
+      "name": "양식게시판",
+      "updated_at": "2026-11-29T10:54:45+09:00"
+    },
+    "https://semicon.pknu.ac.kr/semicon/8123": {
+      "source_id": "https://semicon.pknu.ac.kr/semicon/8123",
+      "slug": "",
+      "content_hash": "",
+      "last_seen_at": "2026-11-29T10:57:03+09:00",
+      "miss_count": 0,
+      "status": "active",
+      "last_no": 123,
+      "name": "대학원게시판",
+      "updated_at": "2026-11-29T10:57:03+09:00"
+    }
+  }
+}

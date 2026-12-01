@@ -3,13 +3,11 @@
 import { Fragment, useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import homeData from "@/data/routes/home.json";
 import { useQueryContext } from "./context/QueryContext";
 import { useAuth } from "./context/AuthContext";
 import AuthButtons from "./components/AuthButtons";
 import PopularQuestions from "./components/PopularQuestions";
-import { fetchIsAdmin } from "./lib/api";
 
 const { header, hero, search, footer } = homeData.page;
 
@@ -21,36 +19,23 @@ export default function HomePage() {
   const { setPendingQuery } = useQueryContext();
   const { user, loading: authLoading } = useAuth();
   const [query, setQuery] = useState("");
-  // 관리자로 확인된 사용자 id. 로그아웃·계정 전환 시 user.id 와 달라져 자동으로 숨겨진다.
-  const [adminUserId, setAdminUserId] = useState<string | null>(null);
-  const isAdmin = !!user && adminUserId === user.id;
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Admin 버튼은 관리자 이메일로 로그인했을 때만 보인다(판정은 백엔드 /admin/me).
+  // 홈은 로그인하지 않은 사람의 첫 화면이다. 로그인한 사람에게는 채팅의 새 채팅 화면이
+  // 홈 역할(소개 문구·자주 묻는 질문)을 하고, 관리자 페이지는 채팅의 계정 메뉴에 있다.
+  // loading 중에는 깜빡임 방지를 위해 대기.
   useEffect(() => {
     if (authLoading || !user) return;
-    const controller = new AbortController();
-    fetchIsAdmin(controller.signal).then((admin) => {
-      if (!controller.signal.aborted) setAdminUserId(admin ? user.id : null);
-    });
-    return () => controller.abort();
-  }, [user, authLoading]);
-
-  // 로그인 상태면 홈 대신 바로 /chat 으로. loading 중에는 깜빡임 방지를 위해 대기.
-  // 단, 채팅 화면의 로고를 눌러 일부러 홈으로 온 경우(?from=chat)는 머문다
-  // (홈에서만 관리자 페이지로 갈 수 있어서). useSearchParams 는 페이지 전체를
-  // Suspense 로 감싸야 해서 클라이언트에서만 도는 effect 안에서 직접 읽는다.
-  useEffect(() => {
-    if (authLoading || !user) return;
-    const cameFromChat = new URLSearchParams(window.location.search).get("from") === "chat";
-    if (!cameFromChat) router.replace("/chat");
+    router.replace("/chat");
   }, [user, authLoading, router]);
 
+  // 채팅은 로그인해야 쓸 수 있다. 로그인 전이면 채팅 화면을 거치지 않고(잠깐 보였다가
+  // 로그인 화면으로 튕기던 문제) 바로 로그인 화면으로 보내고, 로그인 뒤 그 질문으로 시작한다.
   const ask = (question: string) => {
     const q = question.trim();
-    if (!q) return;
+    if (!q || authLoading) return;
     setPendingQuery(q);
-    router.push("/chat");
+    router.push(user ? "/chat" : "/auth?mode=signin&next=/chat");
   };
   const handleSearch = () => ask(query);
 
@@ -97,34 +82,6 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-            {/*
-              Admin 진입 버튼 — 관리자에게만 노출(isAdmin).
-
-              router.push 대신 next/link Link 사용 이유:
-              - hydration 완료 전에도 native <a> 클릭으로 동작 (intermittent 클릭 누락 해결)
-              - Cmd/Ctrl+Click·우클릭 새 탭, viewport 진입 시 자동 prefetch 등 표준 동작 확보
-            */}
-            {isAdmin && (
-              <Link
-                href="/admin"
-                prefetch
-                className="
-                  inline-flex items-center justify-center
-                  px-2.5 sm:px-4 py-1 sm:py-1.5
-                  rounded-full text-xs font-medium
-                  transition-opacity hover:opacity-75
-                "
-                style={{
-                  color: NAVY,
-                  border: `1.5px solid ${NAVY}`,
-                  background: "transparent",
-                  textDecoration: "none",
-                }}
-              >
-                Admin
-              </Link>
-            )}
-
             {/* 로그인 상태에 따라 Sign Up/Login 또는 사용자 메뉴 렌더 */}
             <AuthButtons />
           </div>
@@ -192,7 +149,7 @@ export default function HomePage() {
               </button>
             </div>
 
-            {/* 자주 묻는 질문 — 누르면 바로 질문 */}
+            {/* 자주 묻는 질문 — 누르면 바로 질문(로그인 전이면 로그인 후 질문) */}
             <PopularQuestions onSelect={ask} />
           </div>
         </main>

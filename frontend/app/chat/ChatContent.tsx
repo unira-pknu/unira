@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { Fragment, useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import chatData from "@/data/routes/chat.json";
+import homeData from "@/data/routes/home.json";
 import { useQueryContext } from "@/app/context/QueryContext";
 import { displayNameOf, useAuth } from "@/app/context/AuthContext";
-import { AskError, askBackend, type AskStage, type ChatTurn } from "@/app/lib/api";
+import PopularQuestions from "@/app/components/PopularQuestions";
+import { AskError, askBackend, fetchIsAdmin, type AskStage, type ChatTurn } from "@/app/lib/api";
 import { prepareSources } from "./mergeSources";
 import { sourceKindLabel } from "./sourceLabel";
 import {
@@ -117,6 +119,7 @@ let _seq = 0;
 const uid = () => `${Date.now()}-${++_seq}`;
 
 const { sidebar, chat: chatMeta } = chatData;
+const homeHero = homeData.page.hero;
 /** JSON의 `history: []`가 `never[]`로 추론되는 것을 피하기 위한 단언 */
 const sidebarHistory = sidebar.history as HistoryItem[];
 
@@ -125,12 +128,6 @@ const IconSidebar = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6">
     <rect x="2" y="2" width="14" height="14" rx="2" />
     <line x1="7" y1="2" x2="7" y2="16" />
-  </svg>
-);
-const IconArrowLeft = () => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="13" y1="8" x2="3" y2="8" />
-    <polyline points="7,4 3,8 7,12" />
   </svg>
 );
 const IconPlus = () => (
@@ -745,6 +742,18 @@ export default function ChatContent() {
     }
   }, [authLoading, user, router]);
 
+  // 관리자로 확인된 사용자 id(판정은 백엔드 /admin/me). 계정이 바뀌면 user.id와 달라져 메뉴가 숨겨진다.
+  const [adminUserId, setAdminUserId] = useState<string | null>(null);
+  const isAdmin = !!user && adminUserId === user.id;
+  useEffect(() => {
+    if (authLoading || !user) return;
+    const controller = new AbortController();
+    fetchIsAdmin(controller.signal).then((admin) => {
+      if (!controller.signal.aborted) setAdminUserId(admin ? user.id : null);
+    });
+    return () => controller.abort();
+  }, [user, authLoading]);
+
   const [history, setHistory] = useState<HistoryItem[]>(sidebarHistory);
   // 채팅 검색. searchHits: 대화 내용에서 찾은 채팅 id → 보여 줄 한 줄(최신 메시지 기준).
   const [searchOpen, setSearchOpen] = useState(false);
@@ -896,13 +905,15 @@ export default function ChatContent() {
   // takePendingQuery()는 읽음과 동시에 지우는 원자적 연산이라(QueryContext 참고),
   // 이 effect가 React StrictMode로 두 번 호출되거나 /chat이 두 번 마운트되는
   // 레이스가 있어도 실제로 값을 가져가는 쪽은 항상 한 번뿐이라 cleanup이 필요 없다.
+  // 로그인 전에는 꺼내지 않는다: 로그인 화면으로 보내지는 동안 질문이 사라지지 않고,
+  // 로그인하고 돌아오면 그 질문으로 바로 시작한다.
   useEffect(() => {
-    if (authLoading) return;
+    if (authLoading || !user) return;
     const q = takePendingQuery().trim();
     if (!q) return;
     startConversation(q);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, takePendingQuery]);
+  }, [authLoading, user, takePendingQuery]);
 
   useEffect(() => {
     if (!isSidebarResizing) return;
@@ -1165,6 +1176,13 @@ export default function ChatContent() {
     void requestAIReply(q);
   };
 
+  // 새 채팅 화면의 자주 묻는 질문을 누르면 그 질문으로 바로 대화를 시작한다.
+  const askSuggested = (question: string) => {
+    const q = question.trim();
+    if (!q || chatState === "loading") return;
+    startConversation(q);
+  };
+
   // ── SEND_MESSAGE ──────────────────────────────────────────────
   const handleSend = () => {
     const q = inputValue.trim();
@@ -1386,16 +1404,16 @@ export default function ChatContent() {
               className="pb-3 mb-2 flex-shrink-0"
               style={{ borderBottom: "1px solid rgba(255,255,255,0.5)" }}
             >
-              {/* 홈으로 (홈에서만 관리자 페이지로 갈 수 있다). ?from=chat 이 있으면
-                  홈이 로그인 사용자를 /chat 으로 되돌려 보내지 않는다 (app/page.tsx) */}
-              <Link
-                href="/?from=chat"
-                title="홈으로"
+              {/* 로고 = 새 채팅. 로그인한 사람에게는 새 채팅의 빈 화면이 홈 역할을 한다. */}
+              <button
+                type="button"
+                onClick={handleNewChat}
+                title="새 채팅"
                 className="text-xs sm:text-sm font-bold leading-snug block w-fit transition-opacity hover:opacity-70"
                 style={{ color: "var(--clr-navy)" }}
               >
                 unira | 부경대학교
-              </Link>
+              </button>
             </div>
 
             {/* 새 채팅 */}
@@ -1615,7 +1633,8 @@ export default function ChatContent() {
             onKeyDown={handleSidebarResizeKeyDown}
           >
             <span
-              className={`absolute inset-y-0 right-0 w-0.5 transition-colors group-hover:bg-[var(--clr-navy)] group-focus:bg-[var(--clr-navy)] ${
+              // 키보드로 고를 때만(focus-visible) 남색. 마우스로 끈 뒤 포커스가 남아도 줄이 남지 않는다.
+              className={`absolute inset-y-0 right-0 w-0.5 transition-colors group-hover:bg-[var(--clr-navy)] group-focus-visible:bg-[var(--clr-navy)] ${
                 isSidebarResizing ? "bg-[var(--clr-navy)]" : "bg-transparent"
               }`}
             />
@@ -1733,6 +1752,20 @@ export default function ChatContent() {
             <div className="p-2 flex flex-col gap-1">
               {user ? (
                 <>
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      prefetch={false}
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setUserMenuPos(null);
+                      }}
+                      className="w-full px-3 py-2 rounded-lg text-xs font-semibold text-center transition-colors hover:bg-black/5"
+                      style={{ color: "var(--clr-navy)", textDecoration: "none" }}
+                    >
+                      관리자 페이지
+                    </Link>
+                  )}
                   <Link
                     href="/auth/change-password"
                     prefetch={false}
@@ -1821,23 +1854,62 @@ export default function ChatContent() {
             {chatTitle}
           </span>
 
-          <Link
-            href="/"
-            aria-label="메인 홈페이지로 돌아가기"
-            title="메인 홈페이지로 돌아가기"
-            className="ml-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/40"
-            style={{ color: "var(--clr-text-muted)", textDecoration: "none" }}
-          >
-            <IconArrowLeft />
-          </Link>
+          {/* 새 채팅 — 사이드바를 닫은 휴대폰에서도 바로 누를 수 있게 툴바에도 둔다.
+              대화가 없는 새 채팅 화면에서는 누를 일이 없어 숨긴다. */}
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={handleNewChat}
+              aria-label="새 채팅"
+              title="새 채팅"
+              className="ml-auto flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/40"
+              style={{ color: "var(--clr-text-muted)" }}
+            >
+              <IconPlus />
+            </button>
+          )}
         </div>
 
-        {/* 메시지 영역 */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-4 sm:gap-5">
+        {/* 메시지 영역 — 아래 24px는 흐려지게 해서, 입력창 바로 위에서 글자가 잘려 보이지 않게 한다 */}
+        <div
+          className="flex-1 overflow-y-auto px-3 py-4 sm:px-5 sm:py-6 flex flex-col gap-4 sm:gap-5"
+          style={{
+            maskImage: "linear-gradient(to bottom, #000 calc(100% - 24px), transparent)",
+            WebkitMaskImage: "linear-gradient(to bottom, #000 calc(100% - 24px), transparent)",
+          }}
+        >
 
-          {/* 빈 상태 */}
+          {/* 빈 상태 = 로그인한 사람의 홈: 소개 문구와 자주 묻는 질문 */}
           {messages.length === 0 && chatState === "idle" && (
-            <div className="flex-1" />
+            <div className="flex-1 flex flex-col items-center justify-center gap-5 sm:gap-7 px-1 py-6">
+              <div className="text-center flex flex-col gap-2 sm:gap-2.5">
+                <h1
+                  className="break-keep text-xl sm:text-2xl lg:text-3xl font-bold leading-tight tracking-tight"
+                  style={{ color: "var(--clr-navy)" }}
+                >
+                  {homeHero.title.split("\n").map((line, index) => (
+                    <Fragment key={index}>
+                      {index > 0 && (
+                        <>
+                          {" "}
+                          <br className="sm:hidden" />
+                        </>
+                      )}
+                      {line}
+                    </Fragment>
+                  ))}
+                </h1>
+                <p
+                  className="text-xs sm:text-sm break-keep text-balance"
+                  style={{ color: "var(--clr-text-muted)" }}
+                >
+                  {homeHero.subtitle}
+                </p>
+              </div>
+              <div className="w-full sm:max-w-[480px] lg:max-w-[520px]">
+                <PopularQuestions onSelect={askSuggested} />
+              </div>
+            </div>
           )}
 
           {messages.map((msg, index) =>
