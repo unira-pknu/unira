@@ -124,7 +124,7 @@
   {"name": "학생처", "facts": [{"title": "학생처", "url": "https://www.pknu.ac.kr/main/271", "location": "대연캠퍼스 본부 102호", "phone": "051-629-5051"}]},
   {"name": "학생생활관", "facts": [{"title": "학생생활관", "url": "https://www.pknu.ac.kr/main/272", "location": "대연캠퍼스 세종1,2관(대연캠퍼스) 관리동 2층, 광개토관(용당캠퍼스) 관리동2층", "phone": "세종1관 051-629-6731~6732, 세종2관 051-629-6744~6745, 광개토관 051-629-5266~5267"}]},
   {"name": "학생상담센터", "facts": [{"title": "학생상담센터", "url": "https://www.pknu.ac.kr/main/273", "location": "대연캠퍼스 동원 장보고관 302호, 201호", "phone": "302호 행정·프로그램 051-629-6763~6766, 201호 상담·심리검사 051-629-7033~7034"}]},
-  {"name": "학생복지과", "facts": [{"title": "학생복지과", "url": "https://www.pknu.ac.kr/main/274", "location": "대연캠퍼스 본부 102호", "phone": "051-629-5051~5062"}]},
+  {"name": "학생복지과", "aliases": ["학생과"], "facts": [{"title": "학생복지과", "url": "https://www.pknu.ac.kr/main/274", "location": "대연캠퍼스 본부 102호", "phone": "051-629-5051~5062"}]},
   {"name": "총무과", "facts": [{"title": "총무과", "url": "https://www.pknu.ac.kr/main/277", "location": "대연캠퍼스 본관 503호", "phone": "051-629-5101~4, 5110~5116"}]},
   {"name": "AI정보혁신본부", "facts": [{"title": "AI정보혁신본부", "url": "https://www.pknu.ac.kr/main/278", "location": "대연캠퍼스 학술정보관 5층", "phone": "헬프데스크 051-629-6600, 실무전산 051-629-6830"}]},
   {"name": "재무과", "facts": [{"title": "재무과", "url": "https://www.pknu.ac.kr/main/279", "location": "대연캠퍼스 본관 401호", "phone": "대표 051-629-5134, 등록금 문의 051-629-5142"}]},

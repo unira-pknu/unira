@@ -23,6 +23,8 @@ TOPICS = re.compile(r"휴학|복학|전과|복수전공|부전공|졸업|수강|
 REFERENT = re.compile(r"거기|그곳|그거|그것|해당\s*(?:신청|프로그램)|그\s*(?:신청|프로그램|장학금|부서)")
 _GENERIC_OFFICE = re.compile(r"(?<![가-힣A-Za-z])(?:학부|학과|전공)\s*사무실")
 _CONTACT_RE = re.compile(r"전화\s*번호|연락처")
+# "학과사무실 연락처/위치" asks which office; "학과사무실 조교가 퇴근했는지" does not.
+_OFFICE_DETAIL = re.compile(r"전화|번호|연락|위치|어디|몇\s*호|호실|찾아가|가는\s*길|오시는\s*길|팩스|메일")
 SCHOOL_ALIASES = {"부경대": "부경대학교", "제주대": "제주대학교", "부산대": "부산대학교", "창원대": "창원대학교", "충북대": "충북대학교", "인천대": "인천대학교"}
 AUDIENCES = {"외국인": ("외국인", "유학생", "international student"), "내국인": ("내국인",),
              "대학원": ("대학원", "석사", "박사"), "학부": ("학부생", "학부과정"),
@@ -332,6 +334,11 @@ def resolve_context(question: str, history: list[dict]) -> tuple[str, bool]:
         return question, False
     # Named offices, departments and courses are already subjects.
     name = re.search(r"[가-힣A-Za-z·]+(?:센터|사무실|학과|전공|학부|프로그램|장학금|본부|[과처관원팀])", question)
+    # "미래융합학부로 갈 수 있어? 거기서 나가는 건?": the referent points back
+    # into the same question, not to an earlier turn.
+    referent = REFERENT.search(question)
+    if name and referent and name.start() < referent.start():
+        return question, False
     if name and not referential:
         return question, False
     residual = re.sub(r"\d+\s*학년(?:인데|인|이야|입니다)?|저는|제가|저|신청|기한|기간|마감|언제(?:까지)?(?:예요|에요|인가요|입니까|야|죠)?|까지야|까지|전화\s*번호|연락처|알려\s*줘|알려주세요|뭐|무엇|어떤|할\s*수|있어요|가능한지|가능해|해요|[?!.\s]", "", question)
@@ -425,7 +432,8 @@ def rule_plan(question: str, history: list[dict] | None = None) -> QuestionPlan:
           and not re.search(r"어떻게|어디|방법|경로|메뉴", question)):
         plan.route = "refused"
         plan.clarification = "개인별 강의평가 제출 내역은 조회할 수 없습니다. 본인 계정으로 학교 포털에서 직접 확인해 주세요."
-    elif _GENERIC_OFFICE.search(resolved) and not _explicit_departments(resolved) and not TOPICS.search(resolved):
+    elif (_GENERIC_OFFICE.search(resolved) and _OFFICE_DETAIL.search(resolved)
+          and not _explicit_departments(resolved) and not TOPICS.search(resolved)):
         plan.route, plan.missing_fields = "clarification", ["department"]
         plan.clarification = "어느 학부·학과·전공 사무실의 연락처가 필요하신가요?"
     elif ambiguous:

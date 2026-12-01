@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Dict, List
 
 from openai import OpenAI
@@ -85,6 +86,24 @@ _SYSTEM_PROMPT = (
     '"missing_fields":[], "clarification":null}'
 )
 
+# Clause boundaries of a compound question: "A 알려주고, B는 언제야?",
+# "A랑 B", "A이고 B". Only used to check that every clause is covered.
+_CLAUSES = re.compile(r"\s*(?:[,，?]|\s그리고\s|\s또한\s|(?<=[가-힣])(?:이랑|랑|하고|이고|이며)(?=\s))\s*")
+
+
+def _covered_by_reviewed_sources(question: str) -> bool:
+    """Skip the planner only when reviewed answers cover every clause.
+
+    "성적장학금 평점 몇이고, 휴학 신청 기간은?" matches the scholarship record
+    alone; skipping the planner would search both intents as one query and
+    silently drop the leave-of-absence half.
+    """
+    if not matching_sources(question):
+        return False
+    clauses = [part for part in _CLAUSES.split(question) if len(re.sub(r"\s", "", part)) >= 4]
+    return len(clauses) < 2 or all(matching_sources(part) for part in clauses)
+
+
 DEFAULT_TIMEOUT_SECONDS = 8.0
 MAX_SUB_QUERIES = 3
 
@@ -112,7 +131,7 @@ def plan_question(
             or is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
             or tuition_row_key(plan.resolved_question)
             or (plan.resolved_question != question and office_lookup(plan.resolved_question))
-            or matching_sources(plan.resolved_question)):
+            or _covered_by_reviewed_sources(plan.resolved_question)):
         result = finish_plan(plan, question, [plan.resolved_question])
         logger.info("structured query plan: %s", result.model_dump(mode="json"))
         return result

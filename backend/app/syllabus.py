@@ -334,7 +334,11 @@ def search_syllabus(client: Any, request: CourseRequest, *, top_k: int = 8) -> S
     if request.list_courses:
         return search_instructor_courses(client, request)
     if not request.course and not request.course_no:
-        return SyllabusResult([], f"어떤 과목의 강의계획서인가요? 과목명과 학기·분반을 알려주세요.\n\n[공식 강의계획서 조회 화면]({SEARCH_URL})")
+        # A soft request ("전체 수업 시간 대비 출석 비율") only looked like a
+        # syllabus question; without a course it belongs to ordinary search,
+        # so it must not count as an answer the caller would return.
+        return SyllabusResult([], f"어떤 과목의 강의계획서인가요? 과목명과 학기·분반을 알려주세요.\n\n[공식 강의계획서 조회 화면]({SEARCH_URL})",
+                              answerable=not request.soft)
     # Only course identity enters this query. No full-text AND of question words.
     def active_sources():
         return client.table("pknu_syllabus_sources").select("id,title,url,parent_url,file_path,metadata").eq("status", "active")

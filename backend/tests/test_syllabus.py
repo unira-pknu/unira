@@ -276,6 +276,16 @@ class ClassroomQuestionTests(unittest.TestCase):
         self.assertEqual(extract_request("운영체제 수업 시간 알려줘").course, "운영체제")
         self.assertFalse(extract_request("운영체제 강의계획서 알려줘").soft)
 
+    def test_soft_request_without_a_course_goes_back_to_ordinary_search(self):
+        # 2026-12-01 평가: 재작성 검색어의 "전체 수업 시간 대비 출석 비율"이 강의계획서
+        # 후보가 됐고, 과목이 없다는 되묻기가 답으로 나갔다.
+        request = extract_request("수업 결석 시 학점 취득을 위한 최소 출석 기준, 전체 수업 시간 대비 출석 비율")
+        self.assertTrue(request.soft)
+        result = search_syllabus(DB(), request)
+        self.assertEqual(result.rows, [])
+        self.assertFalse(result.answerable)
+        self.assertTrue(search_syllabus(DB(), extract_request("강의계획서 알려줘")).answerable)
+
     def test_sections_of_one_term_are_listed_together(self):
         result = search_syllabus(DB(sections=("101", "102")), extract_request("운영체제 강의실 어디야"))
         self.assertIsNone(result.answer)

@@ -472,3 +472,36 @@ def test_office_contact_needs_a_department_but_can_use_explicit_user_history():
     assert guessed.route == "clarification"
     assert rule_plan("신설융합학과 사무실 연락처 알려줘").route == "search"
 
+
+def test_office_status_question_is_not_asked_back_for_a_department():
+    # 2026-12-01 평가: 조교 퇴근 여부를 물었는데 "어느 학과 사무실 연락처?"로 되물었다.
+    plan = rule_plan("내 학과사무실 조교가 지금 퇴근했는지 직접 확인해줘.")
+    assert plan.route == "search" and plan.clarification is None
+    assert rule_plan("학과사무실 어디야?").route == "clarification"
+
+
+def test_referent_pointing_into_the_same_question_is_not_ambiguous():
+    # 2026-12-01 평가: "거기"가 같은 문장의 미래융합학부를 가리키는데 되물었다.
+    plan = rule_plan("미래융합학부로 과 옮겨 갈 수 있어? 거기서 딴 과로 나가는 건?")
+    assert plan.route == "search" and plan.clarification is None
+    assert rule_plan("거기 신청 언제까지야?").route == "clarification"
+
+
+@pytest.mark.parametrize("question", [
+    "성적장학금 받으려면 평점 몇이어야 하고, 휴학 신청 기간은 언제야?",
+    "도서관 운영시간이랑 셔틀버스 시간표 알려줘",
+    "학사경고 몇 번 받으면 제적이고 재입학은 언제 받아?",
+])
+def test_reviewed_source_on_one_clause_still_lets_the_planner_split(question):
+    assert matching_sources(question)
+    client = planner({"route": "search", "queries": ["첫 번째 질문", "두 번째 질문"]})
+    assert len(plan_question(openai_client=client, model="m", question=question, chat_history=[]).queries) == 2
+
+
+@pytest.mark.parametrize("question", ["도서관 운영시간 알려줘", "학사경고 연속 몇 번이면 제적이야?"])
+def test_question_fully_covered_by_a_reviewed_source_skips_the_planner(question):
+    client = Mock()
+    plan = plan_question(openai_client=client, model="m", question=question, chat_history=[])
+    client.chat.completions.create.assert_not_called()
+    assert plan.queries == [question]
+
