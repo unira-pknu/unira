@@ -104,8 +104,56 @@ class DepartmentDatasetTests(unittest.TestCase):
         me = preprocessing_pipeline.WEB_DATASETS["me"].output_root.relative_to(ROOT)
         self.assertEqual(("files", "department", "공과대학", "기계공학부", "기계학전공", "me", "output"), me.parts)
 
-    def test_daily_all_is_still_the_four_datasets(self):
-        self.assertEqual(["ce", "pknu_notice", "pknu_student_life", "rule"], preprocessing_pipeline.selected_datasets("all"))
+    def test_daily_all_covers_departments_main_and_rules_without_duplicate_main_aliases(self):
+        selected = preprocessing_pipeline.selected_datasets("all")
+        self.assertEqual(set(department_datasets()) | {"pknu_main", "rule"}, set(selected))
+        self.assertEqual(len(selected), len(set(selected)))
+        self.assertNotIn("pknu_syllabus", selected)
+
+    def test_daily_preprocessing_errors_propagate_before_state_can_advance(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            document = source / "json/page.txt"
+            document.parent.mkdir()
+            document.write_text("body", encoding="utf-8")
+            dataset = preprocessing_pipeline.WebDataset("pknu_main", source, source / "derived")
+            with patch.object(preprocessing_pipeline, "run_file_preprocessing", return_value=1):
+                with self.assertRaisesRegex(RuntimeError, "Preprocessing failed"):
+                    preprocessing_pipeline.run_web_dataset(
+                        dataset, changed_only=False, dry_run=False, chunk_size=900,
+                        chunk_overlap=120, pdf_ocr_mode="auto", ocr_language="kor+eng", ocr_dpi=200,
+                        file_exts=None, targets={"files": [document]}, strict=True)
+
+    def test_main_incremental_outputs_match_full_collection_paths(self):
+        from scripts.vectorization import preprocessing_pipeline_recent as recent
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "files/pknu_main"
+            output = root / "preprocessed/pknu_main"
+            document = source / "category/guide/json/pages/main_99.json"
+            attachment = source / "category/guide/files/main_99/sample.pdf"
+            for path in (document, attachment):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('{"type":"post","url":"https://example.org"}', encoding="utf-8")
+            dataset = preprocessing_pipeline.WebDataset("pknu_main", source, output)
+            with patch.dict(preprocessing_pipeline.WEB_DATASETS, {"pknu_main": dataset}), \
+                 patch.object(preprocessing_pipeline, "run_file_preprocessing", return_value=0) as batch:
+                preprocessing_pipeline.run_web_dataset(
+                    dataset, changed_only=False, dry_run=False, chunk_size=900,
+                    chunk_overlap=120, pdf_ocr_mode="auto", ocr_language="kor+eng", ocr_dpi=200,
+                    file_exts=None, targets={"json": [document], "files": [attachment]}, strict=True)
+                expected = []
+                from scripts.preprocessing.file_preprocessing import ensure_output_path
+                for call in batch.call_args_list:
+                    options = call.kwargs
+                    for path in options["target_files"]:
+                        out = ensure_output_path(path, options["input_root"], options["output_root"],
+                                                 layout=options["layout"])
+                        out.parent.mkdir(parents=True, exist_ok=True)
+                        out.write_text("{}", encoding="utf-8")
+                        expected.append(out.resolve())
+                self.assertCountEqual(expected, recent.collect_web_preprocessed_targets(
+                    "pknu_main", {"json": [document], "files": [attachment]}))
 
 
 if __name__ == "__main__":

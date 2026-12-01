@@ -11,6 +11,15 @@ from scripts.crawlers.main import routes
 
 
 class MainRouteTests(unittest.TestCase):
+    def test_scheduled_ingestion_refuses_partial_collection(self) -> None:
+        report = {"status": "needs_review", "routes": [
+            {"page_id": 1, "status": "partial_success", "stats": {"attachments_failed": 1}}]}
+        with (patch("sys.argv", ["run", "--page-ids", "1", "--fail-on-partial"]),
+              patch.object(main_run, "execute", return_value=report),
+              patch("sys.stdout", io.StringIO())):
+            self.assertEqual(1, main_run.main())
+        self.assertFalse(main_run.has_collection_failures({"status": "needs_review", "reason": "deferred"}))
+
     def test_board_selection_and_all_page_scope_reach_execution(self) -> None:
         configured = {
             9001: routes.MainRoute(9001, "board", ("대학생활", "게시판")),

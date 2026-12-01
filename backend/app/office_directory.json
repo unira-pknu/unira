@@ -138,6 +138,8 @@
   {"name": "부경언론사", "facts": [{"title": "부경언론사", "url": "https://www.pknu.ac.kr/main/288", "location": "대연캠퍼스 나비센터(B12) 3층", "phone": "051-629-6920"}]},
   {"name": "박물관", "facts": [{"title": "박물관", "url": "https://www.pknu.ac.kr/main/289", "location": "(대연) 청운관 (B22) 101~110호, 112~113호, 201~207호", "phone": "051-629-6770~6773"}]},
   {"name": "도서관", "facts": [{"title": "도서관 공식 홈페이지 사무실 안내", "url": "https://libweb.pknu.ac.kr/guide/map/", "location": "대연캠퍼스 중앙도서관 (용소로 45) / 용당캠퍼스 공학도서관 (신선로 365)", "phone": "중앙도서관 051-629-6702~6706, 공학도서관 051-629-5254~5255"}]},
+  {"name": "중앙도서관", "aliases": ["대연캠퍼스 도서관", "대연 도서관", "대연캠퍼스 중앙도서관"], "facts": [{"title": "도서관 공식 홈페이지 사무실 안내", "url": "https://libweb.pknu.ac.kr/guide/map/", "location": "대연캠퍼스 중앙도서관 (용소로 45)", "phone": "051-629-6702~6706"}]},
+  {"name": "공학도서관", "aliases": ["용당캠퍼스 도서관", "용당 도서관", "용당캠퍼스 공학도서관"], "facts": [{"title": "도서관 공식 홈페이지 사무실 안내", "url": "https://libweb.pknu.ac.kr/guide/map/", "location": "용당캠퍼스 공학도서관 (신선로 365)", "phone": "051-629-5254~5255"}]},
   {"name": "대외협력과", "facts": [{"title": "대외협력과", "url": "https://www.pknu.ac.kr/main/291", "location": "대연캠퍼스 본관 601호", "phone": "051-629-5090~4"}]},
   {"name": "기획처", "facts": [{"title": "기획처", "url": "https://www.pknu.ac.kr/main/292", "location": "대연캠퍼스 본관 501호", "phone": "051-629-5085"}]},
   {"name": "기획전략과", "facts": [{"title": "기획전략과", "url": "https://www.pknu.ac.kr/main/293", "location": "대연캠퍼스 본관 501호", "phone": "051-629-5075~5085, 5085, 5197, 5199, 7565"}]},

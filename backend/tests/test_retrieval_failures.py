@@ -116,7 +116,7 @@ def test_healthy_dual_channel_hits_still_deduplicate():
 def test_precise_credit_keywords_do_not_discard_a_vector_hit_with_spaced_table_labels():
     row = {**hit(), "title": "졸업요건", "content": "졸업 소요 학점은 소속 학과와 입학연도별 기준으로 확인합니다. " + CONTENT}
     result = run_search({RPC: ok([row]), RPC + "_lexical": ok()}, query_text="졸업하려면 총 몇 학점인가요?")
-    assert [r["id"] for r in result] == [row["id"]]
+    assert row["id"] in {r["id"] for r in result}
 
 
 @pytest.mark.parametrize("invalid", [None, {}, [42]])

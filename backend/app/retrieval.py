@@ -30,6 +30,7 @@ from .freshness import (
 )
 from . import department_focus, document_focus, title_anchor
 from .excerpts import _score, _search_terms
+from .query_plan import recent_capstone_attachment, school_names
 from .query_transform import named_document_request, normalize_search_terms
 from .reranking import normalize_scores
 from .reviewed_campus_sources import source_rows as reviewed_campus_rows
@@ -432,7 +433,29 @@ _COMPOUND_LEXICAL_TOPICS = (
     (r"재입실", '재입실 OR 재입실자'),
     (r"자퇴", '자퇴 OR 자퇴원 OR 자퇴신청'),
     (r"학생\s*설계\s*전공", '학생설계전공 OR "학생 설계 전공"'),
+    (r"캡스톤\s*디자인", '캡스톤디자인 OR "캡스톤 디자인"'),
+    (r"개인\s*정보.{0,14}동의서", '개인정보동의서 OR 개인정보 동의서 OR "개인 정보" 동의서'),
+    (r"재수강|재이수", "재수강 OR 재이수"),
 )
+_CAMPUS_POLICY_LEXICAL_QUERIES = frozenset({
+    "휴학신청 OR 휴학원",
+    "성적 OR 평점 OR 평균평점",
+    "졸업요건 OR 학위수여 OR 졸업작품 OR 졸업논문 OR 졸업사정",
+    '무인발급기 OR 무인발급기기 OR 자동발급기 OR 제증명 OR "증명서 발급"',
+    '수강신청 OR "수강 신청"',
+    "전과 OR 전부 OR 전공변경",
+    "학생생활관",
+    "복학",
+    "소요학점 OR 이수학점",
+    "졸업소요학점 OR 졸업학점",
+    "교직 OR 교직과정",
+    '공결 OR 출석인정 OR "출석 인정" OR "결석 인정"',
+    '복수전공 OR "복수 전공" OR 다전공 OR 전공제도',
+    '복수전공 OR "복수 전공" OR 다전공 OR 전공제도 OR 부전공 OR "부 전공"',
+    '학사학위취득유예 OR 졸업유예 OR 학위취득유예 OR "학사학위 취득유예"',
+    "재수강 OR 재이수",
+})
+_LINC_LEXICAL_QUERY = "LINC 현장실습 OR LINC 현장실습학기제 OR LINC 표준현장실습학기제"
 
 
 def _lexical_query_text(
@@ -456,6 +479,12 @@ def _lexical_query_text(
     term that is itself a substring of another, more specific matched term.
     """
     normalized_query = normalize_search_terms(query_text or "")
+    if document_focus.VOLUNTEER_CENTER.search(normalized_query):
+        return '사회봉사리더십센터 OR "사회 봉사 리더십 센터"'
+    if re.search(r"\bLINC\b", normalized_query, re.I) and re.search(r"현장\s*실습", normalized_query):
+        return _LINC_LEXICAL_QUERY
+    if re.search(r"일반\s*휴학", normalized_query) and re.search(r"(?:군(?:입대)?|병역)\s*휴학", normalized_query):
+        return '일반휴학 병역휴학 OR 일반휴학 군입대휴학 OR "일반 휴학" "병역 휴학" OR 휴학기간 병역휴학'
     compounds = [expression for pattern, expression in _COMPOUND_LEXICAL_TOPICS
                  if re.search(pattern, normalized_query)]
     if compounds:
@@ -480,6 +509,10 @@ def _lexical_query_text(
         specific_terms = [(term, variants) for term, variants in specific_terms
                           if term not in {"졸업", "학점", "전공", "컴공학과"}]
         variants = GRADUATION_CREDIT_VARIANTS if "학점" in keys else (*GRADUATION_CREDIT_VARIANTS, "졸업요건", "졸업 요건")
+        if re.search(r"편입", normalized_query):
+            return " OR ".join(f'{variant} {population}'
+                               for variant in _lexical_variant_parts([("졸업학점", variants)])
+                               for population in ("편입", "편입생"))
         specific_terms.append(("졸업학점", variants))
     if "휴학" in keys and re.search(r"신청|제출|기간|마감", query_text or ""):
         specific_terms = [(term, variants) for term, variants in specific_terms if term != "휴학"]
@@ -854,6 +887,27 @@ def _explicit_attachment_candidates(rows: List[Dict[str, Any]], question: Option
     return [row for row in rows if _attachment_source_identity(row) in named] if named else rows
 
 
+def _recent_capstone_documents(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Anchor the file lookup to the newest dated capstone notice in scope."""
+    notices: Dict[str, str] = {}
+    matches: List[Dict[str, Any]] = []
+    for row in rows:
+        url = _row_uri(row)
+        if not url or not re.search(r"캡스톤\s*디자인", _title_for_row(row)):
+            continue
+        metadata = row.get("metadata") or {}
+        if metadata.get("source_kind") in {"static_page", "rule"}:
+            continue
+        matches.append(row)
+        published = str(metadata.get("published_at") or metadata.get("date") or "")[:10]
+        if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", published):
+            notices[url] = max(notices.get(url, ""), published)
+    if not notices:
+        return []
+    latest = max(notices.values())
+    return [row for row in matches if notices.get(_row_uri(row)) == latest]
+
+
 def _url_key(row: Dict[str, Any]) -> str:
     """Per-URL cap 용 key. 쿼리스트링/앵커 제거해서 같은 문서 다른 뷰 통합.
 
@@ -1171,9 +1225,10 @@ def _fetch_rpc_responses(
     max_workers: int = 1,
     metadata_filters: Optional[Dict[str, Dict[str, Any]]] = None,
     vector_rpc_suffix: str = "",
+    skip_lexical_for: frozenset[str] = frozenset(),
 ) -> Dict[str, RpcResult]:
-    """Call every vector RPC (and its `<name>_lexical` companion when there is
-    a lexical query), at most `max_workers` at a time; with 1 they run in the
+    """Call every vector RPC and enabled lexical companion,
+    at most `max_workers` at a time; with 1 they run in the
     original order (vector, lexical, next vector, ...). Returns name ->
     (response, elapsed_ms, error); a failed call carries its exception instead
     of raising, so successful vector/lexical channels remain independent."""
@@ -1183,7 +1238,7 @@ def _fetch_rpc_responses(
         calls[rpc_name] = {**base_payload, "match_count": candidate_counts[rpc_name]}
         if metadata_filters and rpc_name in metadata_filters:
             calls[rpc_name]["metadata_filter"] = metadata_filters[rpc_name]
-        if lexical_query:
+        if lexical_query and rpc_name not in skip_lexical_for:
             lexical_count = candidate_counts[rpc_name]
             if rpc_name in FRESHNESS_RPCS:
                 lexical_count = max(lexical_count, FRESHNESS_LEXICAL_FETCH)
@@ -1441,10 +1496,20 @@ def _title_anchor_chunks(
     failed fetch only logs.
     """
     phrases = title_anchor.notice_title_patterns(query_text or "")
+    latest_topic = recent_capstone_attachment(query_text or "")
+    exchange_schools = (
+        school_names(query_text or "") - {"부경대학교"}
+        if {"학점교류", "교류수학"} & phrases.keys() else set()
+    )
+    if len(exchange_schools) == 1:
+        school = next(iter(exchange_schools))
+        phrases = {school: f"%{school}%"}
+    else:
+        exchange_schools = set()
     lookup_tables = dict(TITLE_ANCHOR_TABLES)
     if re.search(r"규정|세칙|지침|개정", query_text or ""):
         lookup_tables["match_rule_documents"] = FOCUSED_DOCUMENT_TABLES["match_rule_documents"]
-    if {"학점교류", "교류수학"} & phrases.keys():
+    if exchange_schools or {"학점교류", "교류수학"} & phrases.keys():
         # The separate academic bulletin is stored with the main site.
         lookup_tables["match_pknu_main_documents"] = FOCUSED_DOCUMENT_TABLES["match_pknu_main_documents"]
     tables = {rpc: lookup_tables[rpc] for rpc in rpc_names if rpc in lookup_tables}
@@ -1461,8 +1526,10 @@ def _title_anchor_chunks(
                 .select("id, url, title, published_at:metadata->>published_at, date:metadata->>date")
                 .eq("status", "active")
                 .ilike("title", phrases.get(term, f"%{term}%"))
-                .limit(title_anchor.TERM_FETCH_LIMIT)
             )
+            if latest_topic and term in phrases:
+                query = query.order("metadata->>published_at", desc=True, nullsfirst=False)
+            query = query.limit(title_anchor.TERM_FETCH_LIMIT)
             filters = _source_lookup_filters((metadata_filters or {}).get(rpc_by_source[source_table], {}))
             if filters:
                 query = query.contains("metadata", filters)
@@ -1485,6 +1552,9 @@ def _title_anchor_chunks(
         results = [future.result() for future in futures]
     term_rows: Dict[str, List[Dict[str, Any]]] = {term: [] for term in terms}
     for (term, _source), rows in zip(jobs, results):
+        if exchange_schools:
+            rows = [row for row in rows if not exchange_schools.isdisjoint(school_names(str(row.get("title") or "")))
+                    and re.search(r"학점\s*교류|교류\s*(?:수학|신청)", str(row.get("title") or ""))]
         term_rows[term].extend(rows)
 
     requested_year = re.search(r"(?<!\d)(20\d{2})\s*년", query_text or "")
@@ -1506,6 +1576,7 @@ def _title_anchor_chunks(
         title_year=int(next(iter(named_years))) if len(named_years) == 1 else None,
         event_month=event_month,
         phrase_terms=frozenset(phrases),
+        latest_topic=latest_topic,
     )
     if not urls:
         return []
@@ -1621,9 +1692,10 @@ def _focused_document_chunks(
         rpc_name = metadata.get("rpc_name")
         source_id = row.get("source_id")
         meal = facility and "식단표" in title
+        exchange = document_focus.exchange_student_deadline_question(query_text, title)
         rule = (rpc_name == "match_rule_documents" and re.search(r"규정|세칙|지침", query_text)
                 and _score(title, terms) >= 35)
-        if (meal or rule) and source_id and rpc_name in FOCUSED_DOCUMENT_TABLES:
+        if (meal or rule or exchange) and source_id and rpc_name in FOCUSED_DOCUMENT_TABLES:
             key = (rpc_name, source_id)
             if key not in seen_documents and len(seen_documents) < 4:
                 seen_documents.add(key)
@@ -1642,17 +1714,29 @@ def _focused_document_chunks(
                                       priority_weight, dataset_priority_weight, source_kind_weight):
             content = str(row.get("content") or "").split("\n본문:", 1)[-1]
             title = str(row.get("title") or "")
+            if rpc_name == "match_rule_documents" and (
+                document_focus.research_rule_mismatch(query_text, title) or document_focus.rule_edition_mismatch(query_text, title)
+            ):
+                continue
             meal = facility and "식단표" in title
             if meal:
                 content = document_focus.meal_passage(content, facility)
                 if not content:
                     continue
             score = _score(content, terms)
+            if meal:
+                dated = document_focus.dated_meal_passage(content, query_text, facility)
+                if dated == "":
+                    continue
+                if dated:
+                    score += 100
             if tuition_key and rpc_name == "match_pknu_main_documents":
                 if not document_focus.tuition_passage(content, tuition_key):
                     continue
                 score += 100
             if document_focus.history_passage(content, query_text, title):
+                score += 100
+            if document_focus.exchange_student_deadline_passage(content, query_text, title):
                 score += 100
             if (cue := document_focus.passage_cue(query_text, title)) and cue.search(content):
                 score += 100
@@ -2139,17 +2223,39 @@ def _search(
         rpc_name: max((per_rpc_first_stage_k or {}).get(rpc_name, first_stage_k), top_k)
         for rpc_name in rpc_names
     }
+    skip_lexical_for: set[str] = set()
+    original_question = reviewed_query_text or query_text or ""
+    department_rpc = "match_rag_documents"
+    if (department_rpc in rpc_names
+            and not (per_rpc_metadata_filters or {}).get(department_rpc, metadata_filter or {})
+            and not re.search(r"학과|학부|전공\s*공지|대학원|교수", original_question)):
+        # The central policy sources retain keyword search. Keep the department
+        # vector channel for local material without scanning every department's text.
+        if (lexical_query in _CAMPUS_POLICY_LEXICAL_QUERIES
+                and {"match_pknu_main_documents", "match_rule_documents"}.issubset(rpc_names)
+                and not re.search(r"첨부|게시글|공지", original_question)):
+            skip_lexical_for.add(department_rpc)
+        elif (lexical_query == _LINC_LEXICAL_QUERY and "match_pknu_notice_documents" in rpc_names
+              and any(scope_check is None or scope_check(row) for row in reviewed_campus_rows(original_question))):
+            skip_lexical_for.add(department_rpc)
+    syllabus_rpc = "match_pknu_syllabus_documents"
+    if (lexical_query and syllabus_rpc in rpc_names and scope_check is not None
+            and not re.search(r"강의|수업|과목|교수|학수번호|분반", original_question)):
+        # Applicability already rejects syllabus hits for these requests.
+        skip_lexical_for.add(syllabus_rpc)
     if trace is not None:
         trace.parameters = {"rpc_names": list(rpc_names), "candidate_counts": candidate_counts,
                             "lexical_query": lexical_query, "min_similarity": min_similarity,
                             "top_k": top_k, "max_chunks_per_url": max_chunks_per_url,
-                            "max_lexical_chunks_per_url": max_lexical_chunks_per_url}
+                            "max_lexical_chunks_per_url": max_lexical_chunks_per_url,
+                            "skipped_lexical_rpcs": sorted(skip_lexical_for)}
     # The vector and lexical RPCs are independent round trips; rpc_concurrency
     # controls how many run at once (1 = one after another, the default -- see
     # Settings.rag_rpc_concurrency for why). Ranking below is unchanged.
     fetched = _fetch_rpc_responses(
         client, rpc_names, payload, candidate_counts, lexical_query, max_workers=rpc_concurrency,
         metadata_filters=per_rpc_metadata_filters, vector_rpc_suffix=vector_rpc_suffix,
+        **({"skip_lexical_for": frozenset(skip_lexical_for)} if skip_lexical_for else {}),
     )
     if similarity_floor or similarity_ceiling != 1.0:
         for rpc_name in rpc_names:
@@ -2229,10 +2335,10 @@ def _search(
         # vector top-K on their own merit and keep their real similarity.
         lexical_added = 0
         lexical_boosted = 0
-        if lexical_query:
+        lexical_rpc_name = f"{rpc_name}_lexical"
+        if lexical_query and lexical_rpc_name in fetched:
             rows_by_key = {_dedupe_key(row): row for row in rows}
             vector_keys = set(rows_by_key)
-            lexical_rpc_name = f"{rpc_name}_lexical"
             lexical_response, _lexical_ms, lexical_error = fetched[lexical_rpc_name]
             channels.append({"rpc_name": lexical_rpc_name, "channel": "lexical",
                              "status": "error" if lexical_error else "ok",
@@ -2530,6 +2636,8 @@ def _search(
     if trace is not None:
         trace.snapshot("applicability_checked", candidates)
     candidates = _explicit_attachment_candidates(candidates, query_text)
+    if recent_capstone_attachment(query_text or ""):
+        candidates = _recent_capstone_documents(candidates)
     if trace is not None:
         trace.snapshot("rerank_input", candidates)
     selected = _rerank_candidates(

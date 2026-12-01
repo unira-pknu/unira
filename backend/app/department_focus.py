@@ -74,6 +74,7 @@ ALIASES = {
     "영어영문학전공": ("영어영문학부",),
     "기계공학전공": ("기계공학전공", "기계공학부"),
     "스마트모빌리티": ("스마트모빌리티공학과",),
+    "위성정보융합공학": ("공간정보시스템공학전공",),
 }
 # A chunk naming at least this many other departments is a slice of a
 # per-department table.

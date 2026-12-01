@@ -267,6 +267,11 @@ class SyllabusTests(unittest.TestCase):
 
 
 class ClassroomQuestionTests(unittest.TestCase):
+    def test_general_attendance_requirement_does_not_need_a_course_name(self):
+        self.assertIsNone(extract_request("수업을 빠져도 학점이 나오려면 전체 시간 중 적어도 어느 정도는 나가야 돼?"))
+        self.assertIsNone(extract_request("학점을 받으려면 수업시간 중 최소 어느 정도 출석해야 하나요?"))
+        self.assertIsNotNone(extract_request("운영체제 강의계획서에서 출석 배점은 어떻게 되나요?"))
+
     # 2026-11-11: "<교수> 교수님의 <과목> 강의실" named no syllabus word and went to
     # vector search, which answered "관련 정보를 찾을 수 없습니다".
     def test_classroom_and_time_questions_are_soft_syllabus_requests(self):

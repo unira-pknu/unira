@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 import re
 
-from .query_plan import ADMISSION_RE, admission_years
+from .document_focus import rule_edition_mismatch
+from .query_plan import ADMISSION_RE, admission_years, conditions_for, department_identity
 from .query_transform import normalize_search_terms
 
 
@@ -47,13 +48,23 @@ def matching_sources(question: str) -> list[dict]:
             continue
         if requested_years - {year, *record.get("also_years", ())} or schools - set(record.get("schools", ())):
             continue
+        if record.get("document_fact") and rule_edition_mismatch(question, record["source"]["title"]):
+            continue
         if any(not re.search(rf"(?<![a-z0-9]){re.escape(token)}(?![a-z0-9])", normalized.casefold())
                for token in record.get("literal_tokens", ())):
             continue
         if any(term in text for term in record.get("exclude_terms", ())):
             continue
-        if all(any(term in text for term in group) for group in record["terms"]):
-            matches.append(record)
+        if not all(any(term in text for term in group) for group in record["terms"]):
+            continue
+        if record.get("general_academic_policy") and department_identity(normalized)[0]:
+            continue
+        if academic_term := record.get("academic_term"):
+            conditions = conditions_for(normalized)
+            year, term = academic_term
+            if (conditions.year and conditions.year != year) or (conditions.term and conditions.term != term):
+                continue
+        matches.append(record)
     return matches
 
 
@@ -63,13 +74,17 @@ def source_rows(question: str) -> list[dict]:
     for record in matching_sources(question):
         source = record["source"]
         attachment = source.get("attachment") or {}
+        schedule = record.get("recurring_schedule")
+        content = record["answer"]
+        if schedule and schedule not in content:
+            content = f"{schedule}\n{content}"
         identifier = "reviewed:" + record["id"]
         rows.append({
             "id": identifier,
             "source_id": identifier,
             "title": source["title"],
             "url": source["url"],
-            "content": record["answer"],
+            "content": content,
             "metadata": {
                 "doc_title": source["title"],
                 "source_dataset": source["dataset"],
@@ -77,6 +92,8 @@ def source_rows(question: str) -> list[dict]:
                 "rpc_name": "reviewed_campus_sources",
                 "published_at": source.get("published_at"),
                 "reviewed_campus_source": True,
+                "reviewed_document_fact": bool(record.get("document_fact")),
+                **({"recurring_schedule": schedule} if schedule else {}),
                 "attachment_name": attachment.get("name"),
                 "attachment_url": attachment.get("url"),
                 "archive_member_original_name": attachment.get("member"),

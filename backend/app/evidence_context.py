@@ -8,7 +8,10 @@ import re
 from typing import Callable, Iterable
 
 from .excerpts import _score, _search_terms
-from .document_focus import article_passage, history_passage, meal_facility, meal_passage, passage_cue, tuition_passage, tuition_row_key
+from .document_focus import (
+    article_passage, campus_room_passage, dated_meal_passage, exchange_student_deadline_passage,
+    history_passage, meal_facility, meal_passage, passage_cue, tuition_passage, tuition_row_key,
+)
 from .faculty import faculty_card
 from .query_transform import normalize_search_terms
 
@@ -135,8 +138,15 @@ def select_evidence(content: str, *, question: str, target_chars: int, metadata:
         return tuition_passage(body, key) or "(이 발췌에서는 질문의 학기·과정·계열·학생 구분에 해당하는 등록금 행을 확인하지 못했습니다.)"
     if "식단표" in title and (facility := meal_facility(question)):
         passage = meal_passage(body, facility)
+        dated = dated_meal_passage(passage, question, facility)
+        if dated is not None:
+            return dated or "(이 발췌에서는 요청한 식당의 날짜와 식단이 대응하는 행을 확인하지 못했습니다.)"
         if passage and len(passage) <= hard_limit:
             return passage
+    if rooms := campus_room_passage(body, question, title):
+        return rooms
+    if deadline := exchange_student_deadline_passage(body, question, title):
+        return deadline
     if "연혁" in title or "역사" in title:
         passage = history_passage(body, question, title)
         if passage and len(passage) <= hard_limit:
@@ -260,8 +270,8 @@ def supplement_neighbors(client, rows: list[dict], *, max_sources: int = 4,
     cache: dict[tuple[str, str, int], dict] = {}
     lookups = 0
     for offset, parent in enumerate(rows):
-        if parent.get("_syllabus") or parent.get("_context_chunks"):
-            continue  # Exact-offering syllabus already has its own evidence window.
+        if parent.get("_syllabus") or parent.get("_faculty_card") or parent.get("_context_chunks"):
+            continue  # These rows already have a selected evidence window.
         rpc = str((parent.get("metadata") or {}).get("rpc_name") or parent.get("_rpc_name") or "")
         table = CHUNK_TABLES.get(rpc)
         source = parent.get("source_id")

@@ -1,5 +1,256 @@
 [
   {
+    "id": "undergraduate_graduation_credit_university_rule",
+    "general_academic_policy": true,
+    "terms": [
+      ["졸업"],
+      ["총몇학점", "최소몇학점", "몇학점이상", "졸업소요학점"]
+    ],
+    "exclude_terms": ["편입", "대학원", "석사", "박사", "복수전공", "부전공"],
+    "answer": "국립부경대학교 학칙 제64조의 학사과정 공통 기준은 학부(과)별로 132학점 또는 140학점 이상이며, 건축학전공은 160학점 이상입니다. 전 학년 성적평점평균은 2.00 이상이어야 합니다. 본인에게 적용되는 학점과 필수과목은 소속 학과와 입학연도의 교육과정에서 확인합니다.",
+    "source": {
+      "title": "국립부경대학교 학칙 제64조 제1항 학사과정 졸업학점",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000153229&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2026-02-27T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/47d94468aa665886.html",
+      "capture_sha256": "62aecc2d322eed7162be1bda8f6ece9e68767ffc1b5db2d6e38758a9547f1d9e",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/47d94468aa665886.json"
+    }
+  },
+  {
+    "id": "undergraduate_lateness_and_attendance_recognition",
+    "terms": [
+      ["출석인정", "공결", "지각", "조퇴", "무단이석"],
+      ["결석처리", "결석기준", "결석횟수", "결석으로", "출결기준", "지각", "조퇴", "이석"]
+    ],
+    "exclude_terms": ["대학원", "강의계획서", "출석배점", "온라인수업"],
+    "answer": "국립부경대학교 학사학위과정 운영 규정 제11조에 따르면 지각과 조퇴는 각각 3회를 결석 1회로 환산하고, 담당교원의 허가 없이 수업 중 자리를 뜨면 결석으로 처리합니다. 경조사나 공적인 의무수행 등의 사유에 따른 결석은 출석으로 인정하며, 세부 요건은 별도로 정합니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제11조(출석 및 결석)",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "geoinfo_jeong_uk_kyo_public_lab_contact",
+    "terms": [
+      [
+        "정욱교"
+      ],
+      [
+        "위성정보융합공학",
+        "공간정보시스템공학",
+        "지구환경시스템과학부"
+      ],
+      [
+        "연구실",
+        "이메일",
+        "메일주소"
+      ]
+    ],
+    "answer": "공식 교수진 및 연구실 안내에 따르면 정욱교 교수의 연구실은 지상원격탐사연구실이며, 공개 학교 이메일은 ukkyo.jeong@pknu.ac.kr입니다.",
+    "source": {
+      "title": "교수진 및 연구실 안내",
+      "url": "http://geoinfo.pknu.ac.kr/04professor/00_00.php",
+      "dataset": "geoinfo",
+      "published_at": null,
+      "capture_path": "files/department/환경·해양대학/지구환경시스템과학부/공간정보시스템공학전공/geoinfo/output/json/교수진/00b52f31cf7f53bc.json",
+      "capture_sha256": "f225cca592c951df9e036af43849434d2c05df5cf24bac6406983460806fe806",
+      "preprocessed_path": "preprocessed/geoinfo/json/교수진/00b52f31cf7f53bc.json"
+    }
+  },
+  {
+    "id": "incheon_2024_summer_exchange_tuition_payment",
+    "year": 2024,
+    "schools": [
+      "인천대",
+      "인천대학교",
+      "국립인천대",
+      "국립인천대학교"
+    ],
+    "terms": [
+      [
+        "인천대"
+      ],
+      [
+        "하계",
+        "여름"
+      ],
+      [
+        "교류수학",
+        "학점교류"
+      ],
+      [
+        "수강료"
+      ],
+      [
+        "은행",
+        "납부",
+        "마감",
+        "이체"
+      ]
+    ],
+    "answer": "인천대학교 2024학년도 하계 계절학기 학점교류 안내문에 따르면, 수강료는 신한은행 가상계좌에 2024년 6월 11일 16:00까지 납부해야 했습니다.",
+    "source": {
+      "title": "<2024학년도 하계 계절수업 타 대학(인천대학교) 교류 수학 안내>",
+      "url": "https://www.pknu.ac.kr/main/95?action=view&no=715415",
+      "dataset": "pknu_student_life",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학생활/학사안내/학점교류/files/1bb85969e1cd605e/archives/2024학년도 하계 계절수업 인천대학교 수학 안내 및 추천자 명단(서식).zip!/2024학년도 하계 계절학기 학점교류 안내문.hwp",
+      "capture_sha256": "8655cf4ec7bfe7b39d746a158a8f279e971a3d53b644d547e4f3ce4663d11663",
+      "preprocessed_path": "preprocessed/pknu_main/files/대학생활/학사안내/학점교류/zip/1bb85969e1cd605e/archives/2024학년도 하계 계절수업 인천대학교 수학 안내 및 추천자 명단(서식)/2024학년도 하계 계절학기 학점교류 안내문.json",
+      "attachment": {
+        "name": "2024학년도 하계 계절수업 인천대학교 수학 안내 및 추천자 명단(서식).zip",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=72425",
+        "member_sha256": "d5180cc7d7a1e6510a3664b0cefbc646b891cb22915b44d756e1aee8fd1ade37",
+        "member": "2024학년도 하계 계절학기 학점교류 안내문.hwp"
+      }
+    }
+  },
+  {
+    "id": "chungnam_2026_summer_exchange_student_deadline",
+    "year": 2026,
+    "schools": [
+      "충남대",
+      "충남대학교",
+      "국립충남대",
+      "국립충남대학교"
+    ],
+    "terms": [
+      [
+        "충남대"
+      ],
+      [
+        "하계",
+        "하기",
+        "여름"
+      ],
+      [
+        "학점교류",
+        "교류수학"
+      ],
+      [
+        "신청기한",
+        "학생접수",
+        "학생신청",
+        "신청마감"
+      ]
+    ],
+    "answer": "충남대학교 2026학년도 하기 계절학기 교류수학의 학생 신청 마감은 2026년 4월 27일(월) 12:00였습니다.",
+    "source": {
+      "title": "<충남대학교 2026학년도 하기 계절학기 교류수학 신청 안내>",
+      "url": "https://www.pknu.ac.kr/main/95?action=view&no=724391",
+      "dataset": "pknu_student_life",
+      "published_at": "2026-04-17T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/학점교류/json/posts/5f1dc5bf0542bb7c.json",
+      "capture_sha256": "ce270648c3fb66e22cb0e29b0dd590c72e304520fd22c0f275a5e3a4f5f35972",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/학점교류/posts/5f1dc5bf0542bb7c.json"
+    }
+  },
+  {
+    "id": "dfc_2024_second_term_application_account",
+    "year": 2024,
+    "document_fact": true,
+    "terms": [
+      [
+        "dfc프로젝트"
+      ],
+      [
+        "2024년2학기",
+        "2024학년도2학기",
+        "20242학기"
+      ],
+      [
+        "계좌",
+        "통장사본"
+      ]
+    ],
+    "literal_tokens": [
+      "dfc"
+    ],
+    "answer": "2024학년도 2학기 DFC 프로젝트 제출양식에 따르면 계좌는 참여 대학원생 본인 명의여야 하며, 신청서에 기재한 계좌의 통장 사본을 함께 제출해야 합니다.",
+    "source": {
+      "title": "[4단계 BK21 대학원혁신지원사업] 2024-2학기 대학원혁신프로그램 대학원생 모집",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=717347",
+      "dataset": "pknu_notice",
+      "published_at": null,
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/files/b68257ed93882fcd/archives/프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부.zip!/프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부/2_2024-2 DFC 프로젝트/2024-2학기 DFC 프로젝트 제출양식.hwp",
+      "capture_sha256": "a9454c3d4f23cd01e60ceccb0cde387c1972378810a997f417eb4ce8cbf0e71f",
+      "preprocessed_path": "preprocessed/pknu_main/files/커뮤니티/공지사항/공지사항/zip/b68257ed93882fcd/archives/프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부/프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부/2_2024-2 DFC 프로젝트/2024-2학기 DFC 프로젝트 제출양식.json",
+      "attachment": {
+        "name": "프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부.zip",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=74019",
+        "member_sha256": "4649afaf01d1d6b47fcab638a06245e10caab0f415874e6179928ac1ba524d64",
+        "member": "프로그램별 관련공문, 신청 및 결과보고 양식, 명단 각1부/2_2024-2 DFC 프로젝트/2024-2학기 DFC 프로젝트 제출양식.hwp"
+      }
+    }
+  },
+  {
+    "id": "pbs_2026_short_form_video_topic_and_length",
+    "year": 2026,
+    "terms": [
+      [
+        "pbs",
+        "방송편성국"
+      ],
+      [
+        "영상공모전",
+        "콘텐츠공모전"
+      ],
+      [
+        "숏폼",
+        "쇼트폼"
+      ],
+      [
+        "주제",
+        "길이",
+        "몇분",
+        "형식"
+      ]
+    ],
+    "answer": "2026년 PBS 영상 공모전 공고에서 숏폼 부문은 1분 이내의 공익광고로 정했습니다.",
+    "source": {
+      "title": "[2026 PBS 영상 공모전] 개최 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=725566",
+      "dataset": "pknu_notice",
+      "published_at": "2026-07-10T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/json/posts/9cef393e93223757.json",
+      "capture_sha256": "d7c897c4e2c2d85049348c776d4fb39a19aef755c38ccb467256f7a8c4dc885a",
+      "preprocessed_path": "preprocessed/pknu_main/json/커뮤니티/공지사항/공지사항/posts/9cef393e93223757.json"
+    }
+  },
+  {
+    "id": "ecoengineering_sustainable_engineering_reorganization",
+    "terms": [
+      [
+        "생태공학전공"
+      ],
+      [
+        "지속가능공학부"
+      ],
+      [
+        "연혁",
+        "개편",
+        "편제"
+      ]
+    ],
+    "answer": "생태공학전공 연혁에 따르면 토목공학전공과 함께 공과대학 지속가능공학부로 개편된 시점은 2022년 3월입니다.",
+    "source": {
+      "title": "연혁",
+      "url": "http://ecoeng.pknu.ac.kr/ecoeng/5650",
+      "dataset": "ecoeng",
+      "published_at": null,
+      "capture_path": "files/department/공과대학/지속가능공학부/생태공학전공/ecoeng/output/json/학과안내/ab84b9e953f7e0e0.json",
+      "capture_sha256": "b2b4220af5bb6b8c04eabca0aa1eec080ca05f4f75759a5d83d2ab6ec25c79e2",
+      "preprocessed_path": "preprocessed/ecoeng/json/학과안내/ab84b9e953f7e0e0.json"
+    }
+  },
+  {
     "id": "computer_engineering_required_courses_2026_guide",
     "also_years": [
       2026
@@ -69,6 +320,25 @@
       "인공지능전공"
     ],
     "answer": "컴퓨터·인공지능공학부 졸업요건 안내의 2020학번 이후 기준은 총 132학점, 교양 최소 40학점, 전공 81학점, 자유선택 등 11학점입니다. 2013~2019학번 표는 총 132학점, 교양 최대 42학점, 전공 81학점, 자유선택 등 9학점으로 구분합니다. 졸업자격인증 안내에는 주전공의 캡스톤디자인Ⅰ·Ⅱ가 기재되어 있으며 2026학번 추가 인증기준은 적용 예정 사항으로 표시되어 있습니다. 개인에게 적용되는 기준을 확인하려면 입학연도와 편입·전과 등 학적을 확인해야 합니다.",
+    "source": {
+      "title": "졸업요건",
+      "url": "https://ce.pknu.ac.kr/ce/2889",
+      "dataset": "ce",
+      "published_at": null,
+      "capture_path": "files/department/정보융합대학/컴퓨터·인공지능공학부/ce/output/json/학사안내/e18d68d1b79aa0c5.json",
+      "capture_sha256": "b6a6a717fe580214aa044448630f2d0c6daa9a9ee02081805403d00bd873fcdd",
+      "preprocessed_path": "preprocessed/ce/json/학사안내/e18d68d1b79aa0c5.json"
+    }
+  },
+  {
+    "id": "computer_engineering_graduation_2020_to_2025_regular_admissions",
+    "admission_range": [2020, 2025],
+    "terms": [
+      ["컴공", "컴퓨터공학과", "컴퓨터공학부", "컴퓨터공학전공", "컴퓨터인공지능공학부"],
+      ["졸업요건", "졸업조건", "졸업기준", "졸업학점", "졸업소요학점"]
+    ],
+    "exclude_terms": ["편입", "복수전공", "부전공", "전과", "외국인", "유학생", "인공지능전공"],
+    "answer": "컴퓨터·인공지능공학부 졸업요건의 2020학번 이후 일반 입학생 기준은 총 132학점입니다. 교양은 최소 40학점, 전공은 81학점, 자유선택 등은 11학점입니다. 이 수치는 공통 학점표 기준이며, 개인별 필수과목과 학적에 따른 이수 기준은 졸업사정에서 확인합니다.",
     "source": {
       "title": "졸업요건",
       "url": "https://ce.pknu.ac.kr/ce/2889",
@@ -649,8 +919,11 @@
       [
         "응시료",
         "비용",
-        "가격",
-        "시험시간",
+          "가격",
+          "돈이얼마",
+          "돈얼마",
+          "몇분",
+          "시험시간",
         "몇시",
         "시험일시",
         "응시시간"
@@ -748,6 +1021,7 @@
   {
     "id": "multicultural_mentoring_workplace_2026",
     "year": 2026,
+    "document_fact": true,
     "terms": [
       [
         "다문화탈북학생",
@@ -1063,6 +1337,284 @@
         "url": "https://www.pknu.ac.kr/boardDownload.do?no=80371",
         "member": "체크리스트((주)동화엔텍).hwp",
         "member_sha256": "c9d01b9f8a746f1abb26344fcfe5291be1e0cf66d939fa6d6624fe75916473f7"
+      }
+    }
+  },
+  {
+    "id": "other_department_credit_course_sharing",
+    "terms": [
+      ["타학과", "다른학과", "타학부", "타전공", "다른전공"],
+      ["전공학점", "전공이수", "자기전공", "내전공"],
+      ["인정"]
+    ],
+    "answer": "전공교육과정 공유제는 매칭형·공유형·개방형으로 다른 학부나 전공의 교과목을 소속 전공 교과목으로 인정할 수 있게 합니다. 주관학과와 참여학과가 사전에 협의하고 교육과정 심의 절차를 거쳐 지정한 과목에 적용되므로, 개별 과목은 소속 학부나 전공에 확인해야 합니다.",
+    "source": {
+      "title": "국립부경대학교 전공교육과정 공유제 운영 지침(25.10.22.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=722853",
+      "dataset": "pknu_rule",
+      "published_at": "2025-12-26T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/04261846875c0b8a/국립부경대학교 전공교육과정 공유제 운영 지침(25.10.).hwpx",
+      "capture_sha256": "d8c429ae4331500e8483e49e132ae9baebf8e8e95766f3010a1d774cf03fc161",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/04261846875c0b8a/국립부경대학교 전공교육과정 공유제 운영 지침(25.10.).json"
+    }
+  },
+  {
+    "id": "other_department_credit_cross_listing",
+    "terms": [
+      ["타학과", "다른학과", "타학부", "타전공", "다른전공"],
+      ["전공학점", "전공이수", "자기전공", "내전공"],
+      ["인정"]
+    ],
+    "answer": "교육과정 편성 및 운영 지침 제2조의 크로스리스팅은 소속이 다른 학과·전공의 학생이 같은 교과목을 이수할 때 이수 구분을 유연하게 인정하는 제도입니다. 구체적인 이수 구분은 적용 교과목과 해당 교육과정 기준에 따릅니다.",
+    "source": {
+      "title": "국립부경대학교 교육과정 편성 및 운영 지침(26.2.26.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=723738",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-10T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/52268ee65627a0c8/국립부경대학교 교육과정 편성 및 운영지침(26.2.26.).hwpx",
+      "capture_sha256": "9908d385d4f1665a59fe0bae670da87ca6df01e15c7be059ce4bc37f26cd6385",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/52268ee65627a0c8/국립부경대학교 교육과정 편성 및 운영지침(26.2.26.).json"
+    }
+  },
+  {
+    "id": "retaking_courses_grade_threshold",
+    "terms": [
+      ["재수강", "재이수"],
+      ["성적", "등급", "받은과목"]
+    ],
+    "exclude_terms": ["성적자율삭제", "대학원"],
+    "answer": "국립부경대학교 학칙 제60조 제6항에 따르면, 재이수(재수강)는 기존 성적이 C+ 이하인 교과목에 신청할 수 있고 재이수로 받을 수 있는 성적은 A0까지입니다.",
+    "source": {
+      "title": "국립부경대학교 학칙 제60조(성적)",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000153229&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2026-02-27T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/47d94468aa665886.html",
+      "capture_sha256": "62aecc2d322eed7162be1bda8f6ece9e68767ffc1b5db2d6e38758a9547f1d9e",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/47d94468aa665886.json"
+    }
+  },
+  {
+    "id": "campus_lms_access_and_usage",
+    "terms": [
+      ["hellolms", "smartlms", "학습관리시스템", "부경대lms"],
+      ["접속", "주소", "링크", "어디", "사용", "용도", "수강"]
+    ],
+    "answer": "슬기로운 대학생활 가이드의 학습관리시스템(HelloLMS 또는 Smart-LMS)은 https://lms.pknu.ac.kr 에서 접속합니다. 정규·비정규 수업 수강에 사용하며, 학교 포털과 같은 ID와 비밀번호로 로그인합니다.",
+    "source": {
+      "title": "슬기로운 대학생활 가이드 ebook 바로가기 PDF 다운로드",
+      "url": "https://www.pknu.ac.kr/main/434",
+      "dataset": "pknu_student_life",
+      "published_at": "2026-01-01T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학생생활/대학생활_가이드/슬기로운_대학생활/json/attachments/1f84503e32206bc6.json",
+      "capture_sha256": "395636d7c5833b95783392fd4c66c75798693dd2abb9c1095602bf4c2e8c0bc2",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학생생활/대학생활_가이드/슬기로운_대학생활/attachments/1f84503e32206bc6.json"
+    }
+  },
+  {
+    "id": "food_science_2022_major_organization",
+    "year": 2022,
+    "terms": [
+      ["2022년3월", "202203", "20223"],
+      ["식품과학부"],
+      ["연혁", "학부제", "소속전공", "두전공"]
+    ],
+    "answer": "식품공학전공 연혁에 따르면 2022년 3월 학부제가 시행되면서 식품과학부에 식품공학전공과 식품영양학전공이 편성됐습니다.",
+    "source": {
+      "title": "연혁",
+      "url": "https://food.pknu.ac.kr/food/7361",
+      "dataset": "food",
+      "published_at": null,
+      "capture_path": "files/department/수산과학대학/식품과학부/식품공학전공/food/output/json/학과안내/33474b2c599ae6ce.json",
+      "capture_sha256": "697c20ce970a4cf0fbc7e3a8f80d43403c8de4e91d5edb674f5eb088cb547fbb",
+      "preprocessed_path": "preprocessed/food/json/학과안내/33474b2c599ae6ce.json"
+    }
+  },
+  {
+    "id": "mass_media_graduate_department_establishment",
+    "terms": [
+      ["언론정보"],
+      ["일반대학원", "대학원학과"],
+      ["신설", "생겼", "설립", "개설", "언제"]
+    ],
+    "answer": "언론정보전공의 일반대학원 학과 소개에는 해당 대학원 학과가 2003년에 신설됐다고 나와 있습니다.",
+    "source": {
+      "title": "일반대학원",
+      "url": "https://masscom.pknu.ac.kr/comm/3121",
+      "dataset": "masscom",
+      "published_at": null,
+      "capture_path": "files/department/정보융합대학/미디어커뮤니케이션학부/언론정보전공/masscom/output/json/전공소개/7226294c55b4dbf6.json",
+      "capture_sha256": "7a199ea9faa8b517683ab7b1ab94710390791e7f34967f5fe33cc4fbc8e587e7",
+      "preprocessed_path": "preprocessed/masscom/json/전공소개/7226294c55b4dbf6.json"
+    }
+  },
+  {
+    "id": "bufs_2024_second_term_exchange_submission",
+    "year": 2024,
+    "schools": ["부산외대", "부산외국어대", "부산외국어대학교"],
+    "terms": [
+      ["부산외대", "부산외국어대"],
+      ["2024년2학기", "2024학년도2학기", "20242학기"],
+      ["학점교류", "교류수학"],
+      ["신청", "서류", "제출"]
+    ],
+    "answer": "2024학년도 2학기 부산외국어대학교 교류수학은 학생이 취득 예정학점인정 신청서를 작성해 2024년 7월 17일(수)까지 소속 학과사무실에 제출하도록 안내했습니다.",
+    "source": {
+      "title": "<2024학년도 2학기 타 대학(부산외국어대학교) 교류 수학 안내>",
+      "url": "https://www.pknu.ac.kr/main/95?action=view&no=716167",
+      "dataset": "pknu_student_life",
+      "published_at": "2024-07-04T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/학점교류/json/posts/0a56314078f1cfb1.json",
+      "capture_sha256": "21be5b1ab0f84128c97035b5b707a2a84688b3ddd8a124a1201d9a1f45619a09",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/학점교류/posts/0a56314078f1cfb1.json"
+    }
+  },
+  {
+    "id": "hanwha_ocean_2025_03_13_career_session",
+    "year": 2025,
+    "terms": [
+      ["한화오션"],
+      ["채용상담회"],
+      ["3월13일", "20250313", "2025313"],
+      ["몇시", "시간", "장소", "어디"]
+    ],
+    "answer": "2025년 3월 13일 한화오션 채용상담회는 오전 10시부터 오후 5시까지 공학1관 3층 다목적홀에서 열리는 것으로 공지됐습니다.",
+    "source": {
+      "title": "#### [한화오션] 채용상담회 안내(3/13, 10:00~17:00, 공학1관 3층 다목적홀) ####",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=719111",
+      "dataset": "pknu_notice",
+      "published_at": "2025-03-06T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/json/posts/eb3463e60c1adae5.json",
+      "capture_sha256": "3c6be5aaf2d72ac514eb5f05326fb1d0906ac9dcbaec9b245b4f669ec0ac8be2",
+      "preprocessed_path": "preprocessed/pknu_main/json/커뮤니티/공지사항/공지사항/posts/eb3463e60c1adae5.json"
+    }
+  },
+  {
+    "id": "english_presentation_2024_venue",
+    "year": 2024,
+    "terms": [
+      ["영어말하기대회"],
+      ["장소", "어디", "열린곳", "호수", "몇호"]
+    ],
+    "answer": "2024학년도 영어 말하기 대회 개최 안내문에 기재된 대회 장소는 부산 아메리칸코너(미래관 109호)입니다.",
+    "source": {
+      "title": "★2024학년도 영어 말하기 대회(English Presentation Contest) 개최 안내★(▶접수기간 연장~10.7.(월)까지)",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=717230",
+      "dataset": "pknu_notice",
+      "published_at": null,
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/files/c95f18e6cfd7a997/pdf/2024학년도 영어말하기대회 개최 안내문.pdf",
+      "capture_sha256": "cf234d3e9ebc51517f922865f0b5faabe4a085e260cda59c258278b842ea6033",
+      "preprocessed_path": "preprocessed/pknu_main/files/커뮤니티/공지사항/공지사항/pdf/c95f18e6cfd7a997/pdf/2024학년도 영어말하기대회 개최 안내문.json",
+      "attachment": {
+        "name": "2024학년도 영어말하기대회 개최 안내문.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=73941"
+      }
+    }
+  },
+  {
+    "id": "undergraduate_leave_military_duration",
+    "terms": [
+      ["일반휴학"],
+      ["군휴학", "군입대휴학", "병역휴학"],
+      ["기간", "제한", "산입", "학기"]
+    ],
+    "exclude_terms": ["대학원"],
+    "answer": "국립부경대학교 학사학위과정 운영 규정 제38조에 따라 일반휴학은 한 번에 2개 학기 이내, 통산 6개 학기(3년)까지 가능합니다. 병역휴학은 의무복무기간과 전역 후 추가 2개 학기 이내이며, 이 기간은 일반휴학의 통산 기간에 산입하지 않습니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제38조(휴학기간)",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "mokpo_2025_winter_exchange_student_deadline",
+    "year": 2025,
+    "schools": ["목포대", "목포대학교", "국립목포대", "국립목포대학교"],
+    "terms": [
+      ["목포대"],
+      ["겨울", "동계"],
+      ["교류수학", "학점교류", "교류"],
+      ["학생신청", "신청마감", "신청기한", "휴학생"]
+    ],
+    "answer": "2025학년도 동계 국립목포대학교 교류수학 공지에서 휴학생은 타 대학 계절수업 교류 대상에서 제외됩니다. 학생 신청 기한은 2025년 11월 7일(금)이었습니다.",
+    "source": {
+      "title": "<2025학년도 동계 계절수업 타 대학(국립목포대학교) 교류 수학 안내>",
+      "url": "https://www.pknu.ac.kr/main/95?action=view&no=722031",
+      "dataset": "pknu_student_life",
+      "published_at": "2025-10-22T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/학점교류/json/posts/044ba1b9a0c3ab34.json",
+      "capture_sha256": "7f52d3d6c3f2c1dd545373fe5bde07691606707415f8c36c8067c19a839d6f65",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/학점교류/posts/044ba1b9a0c3ab34.json"
+    }
+  },
+  {
+    "id": "linc_2024_summer_internship_period",
+    "year": 2024,
+    "terms": [
+      ["linc"],
+      ["하계", "여름"],
+      ["표준현장실습"],
+      ["실습기간", "실습일정", "실습은언제"]
+    ],
+    "answer": "LINC 3.0의 2024년도 하계학기 표준현장실습학기제 공지에 적힌 실습 기간은 2024년 7월 1일부터 8월 31일까지였습니다.",
+    "source": {
+      "title": "LINC 3.0 2024년도 하계학기 표준현장실습학기제 지원 신청 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=715209",
+      "dataset": "pknu_notice",
+      "published_at": "2024-04-24T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/json/posts/10dbffe19ac5a70c.json",
+      "capture_sha256": "ccbf0bd8624c1252d4f023ce6b25de62123919b867aacdd060c8e4bbf789c8a7",
+      "preprocessed_path": "preprocessed/pknu_main/json/커뮤니티/공지사항/공지사항/posts/10dbffe19ac5a70c.json"
+    }
+  },
+  {
+    "id": "tuition_virtual_account_single_transfer",
+    "terms": [
+      ["등록금", "학비"],
+      ["가상계좌", "전용계좌"],
+      ["분할입금", "여러번", "두번", "나눠", "나누어", "쪼개"]
+    ],
+    "answer": "학교의 등록금 납부 Q&A에 따르면, 가상계좌에는 고지된 금액과 정확히 일치하는 금액을 한 번에 입금해야 합니다. 한 건의 납부액을 여러 번에 나눠 입금할 수 없습니다.",
+    "source": {
+      "title": "등록금 납부 Q&A",
+      "url": "https://www.pknu.ac.kr/main/250?action=view&no=714131",
+      "dataset": "pknu_student_life",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학생활/학사정보/files/a1e7f8ed69386aa7/pdf/등록금 납부 Q&A.pdf",
+      "capture_sha256": "762dcd3403414c6ecbf3200ed0364f84fdbde54a8d4c53cf5910479958de0627",
+      "preprocessed_path": "preprocessed/pknu_main/files/대학생활/학사정보/pdf/a1e7f8ed69386aa7/pdf/등록금 납부 Q&A.json",
+      "attachment": {
+        "name": "등록금 납부 Q&A.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=71978"
+      }
+    }
+  },
+  {
+    "id": "returning_students_2025_1_virtual_account_split",
+    "year": 2025,
+    "terms": [
+      ["2025학년도1학기", "2025년1학기", "20251학기"],
+      ["재복학생", "재학생", "복학생"],
+      ["등록금", "학비"],
+      ["가상계좌"],
+      ["두번", "나눠", "나눠서", "나누어", "분할입금"]
+    ],
+    "answer": "2025학년도 1학기 재(복)학생 등록금 납부 Q&A에 따르면 가상계좌는 고지 금액과 입금 금액이 정확히 일치해야 하므로 한 건의 납부액을 여러 번에 나눠 입금할 수 없습니다.",
+    "source": {
+      "title": "2025-1학기 재(복)학생 등록금 납부 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=718585",
+      "dataset": "pknu_notice",
+      "published_at": "2025-01-20T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/공지사항/files/d3ed1c0ecfc442ad/pdf/★등록금 납부 Q&A.pdf",
+      "capture_sha256": "a572b9ba7c3b57c9fa84c22c61fe039b97f693141a71217a2aa2281c607a4c07",
+      "preprocessed_path": "preprocessed/pknu_main/files/커뮤니티/공지사항/공지사항/pdf/d3ed1c0ecfc442ad/pdf/★등록금 납부 Q&A.json",
+      "attachment": {
+        "name": "★등록금 납부 Q&A.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=75057"
       }
     }
   },
@@ -1760,6 +2312,820 @@
       "capture_path": "files/pknu_main/대학생활/학사정보/등록금_안내/json/pages/main_102.json",
       "capture_sha256": "870150426583e9856cfd7376903851a15bb2d67e20e89a27e2093f9b807e1b9b",
       "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사정보/등록금_안내/pages/main_102.json"
+    }
+  },
+  {
+    "id": "student_designed_major_definition",
+    "also_years": [
+      2026
+    ],
+    "document_fact": true,
+    "exclude_terms": [
+      "대학원",
+      "신청",
+      "절차",
+      "이수학점"
+    ],
+    "terms": [
+      [
+        "학생설계전공"
+      ],
+      [
+        "정의",
+        "무엇",
+        "뭐",
+        "어떤전공",
+        "뜻",
+        "말하",
+        "전공이란"
+      ]
+    ],
+    "answer": "2026년 2월 26일 전부개정된 「국립부경대학교 다전공 설치 및 운영에 관한 지침」의 정의에 따르면, 학생설계전공은 학생이 교육과정을 구성하고 대학의 승인을 받아 이수하는 전공입니다.",
+    "source": {
+      "title": "국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=723740",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-10T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/f6e4090de7cec58b/국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).hwp",
+      "capture_sha256": "819a0293ad70860d68d9cc94392120d0c8b993af0fa2a191dae7638d54df7a75",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/f6e4090de7cec58b/국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).json",
+      "attachment": {
+        "name": "국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=80078"
+      }
+    }
+  },
+  {
+    "id": "childcare_priority_for_current_students",
+    "also_years": [
+      2026
+    ],
+    "document_fact": true,
+    "terms": [
+      [
+        "직장어린이집"
+      ],
+      [
+        "입원",
+        "입소",
+        "입학"
+      ],
+      [
+        "순위",
+        "우선"
+      ],
+      [
+        "재학생"
+      ]
+    ],
+    "answer": "2026년 공개된 국립부경대학교 직장어린이집 운영세칙 제3조 제2호에 따르면 원아의 부모 중 한 명이 본교 학부 또는 대학원 재학생이면 입원 우선순위는 2순위입니다.",
+    "source": {
+      "title": "국립부경대학교 직장어린이집 운영세칙",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=1&no=723647",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/37483cc34ccf1de0/국립부경대학교 직장어린이집 운영세칙전문.hwp",
+      "capture_sha256": "80666bdf1a50cf23da874fe83e9896921d13d245ab1405e3a8c98cfbafa4cf1e",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/37483cc34ccf1de0/국립부경대학교 직장어린이집 운영세칙전문.json",
+      "attachment": {
+        "name": "국립부경대학교 직장어린이집 운영세칙전문.hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=79103"
+      }
+    }
+  },
+  {
+    "id": "teacher_training_application_qualification",
+    "document_fact": true,
+    "exclude_terms": [
+      "복수전공",
+      "교육대학원",
+      "유아교육대학원"
+    ],
+    "terms": [
+      [
+        "교직과정",
+        "교원양성과정"
+      ],
+      [
+        "신청",
+        "지원",
+        "자격",
+        "선발"
+      ],
+      [
+        "이수",
+        "자격",
+        "대상",
+        "학생",
+        "선발"
+      ]
+    ],
+    "answer": "「국립부경대학교 교원양성운영에 관한 지침」 제4조에 따르면 교직과정이 설치된 학과의 학생 중 신청일 현재 2학년 재학생 또는 2학년 복학 예정자이며 직전 2개 학기 성적 평점평균이 2.50 이상이어야 신청할 수 있습니다. 교직과정 이수신청서를 소속 학과·전공에 제출하며, 이수 예정자는 제5조에 따라 매년 12월 말에 선발합니다.",
+    "source": {
+      "title": "국립부경대학교 교원양성운영에 관한 지침(2023.12.27.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=713671",
+      "dataset": "pknu_rule",
+      "published_at": "2023-12-29T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/a30fffc2c95ddcf6/국립부경대학교 교원양성과정운영에 관한 지침 전문.hwp",
+      "capture_sha256": "23533741a4e86bfe0e1c723f2302456178bf7a8a8588dcd7a9d953d64c84daf8",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/a30fffc2c95ddcf6/국립부경대학교 교원양성과정운영에 관한 지침 전문.json",
+      "attachment": {
+        "name": "국립부경대학교 교원양성과정운영에 관한 지침 전문.hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=70726"
+      }
+    }
+  },
+  {
+    "id": "microdegree_completion_requirements",
+    "also_years": [
+      2026
+    ],
+    "document_fact": true,
+    "general_academic_policy": true,
+    "terms": [
+      [
+        "소단위전공",
+        "마이크로디그리",
+        "마이크로전공",
+        "모듈형트랙"
+      ],
+      [
+        "이수요건",
+        "이수기준",
+        "학점",
+        "수료기준",
+        "수료조건",
+        "운영유형"
+      ]
+    ],
+    "answer": "2026년 3월 1일 시행 「소단위전공 운영 지침」에 따르면 소단위 전공은 모듈형 트랙과 마이크로디그리로 운영하며, 기존 마이크로전공은 마이크로디그리로 명칭을 변경했습니다. 모듈형 트랙의 모듈은 제5조에 따라 9~15학점으로 편성되며, 마이크로디그리 이수에는 제10조에 따라 해당 교육과정의 이수 체계에 맞춰 9학점 이상이 필요합니다.",
+    "source": {
+      "title": "국립부경대학교 소단위전공 운영 지침(26.2.26.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=723739",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-10T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/698d421a3986e9fc/국립부경대학교 소단위전공 운영 지침(26.2.26.).hwp",
+      "capture_sha256": "b43ee20a1cf625dac0e34a564f21a560d02b7b005fdf1bea9c65f5f3ff0bb1d2",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/698d421a3986e9fc/국립부경대학교 소단위전공 운영 지침(26.2.26.).json",
+      "attachment": {
+        "name": "국립부경대학교 소단위전공 운영 지침(26.2.26.).hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=79176"
+      }
+    }
+  },
+  {
+    "id": "microdegree_application_and_certificate",
+    "also_years": [
+      2026
+    ],
+    "document_fact": true,
+    "general_academic_policy": true,
+    "terms": [
+      [
+        "소단위전공",
+        "마이크로디그리",
+        "마이크로전공",
+        "모듈형트랙"
+      ],
+      [
+        "신청",
+        "이수완료확인",
+        "이수증",
+        "이수내역"
+      ]
+    ],
+    "answer": "2026년 3월 1일 시행 「소단위전공 운영 지침」 제12조에 따르면 매 학기 수강신청 전에 학사행정정보시스템에서 이수 신청을 합니다. 사전 신청 없이 재학 중 필요한 학점을 모두 충족한 경우에도 졸업 전 소단위 전공 이수신청기간에 신청을 완료해야 합니다. 제14조에 따라 해당 이수 내역은 학력 증명서에 표시되며, 과정 유형별 이수증도 발급할 수 있습니다.",
+    "source": {
+      "title": "국립부경대학교 소단위전공 운영 지침(26.2.26.)",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=723739",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-10T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/698d421a3986e9fc/국립부경대학교 소단위전공 운영 지침(26.2.26.).hwp",
+      "capture_sha256": "b43ee20a1cf625dac0e34a564f21a560d02b7b005fdf1bea9c65f5f3ff0bb1d2",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/698d421a3986e9fc/국립부경대학교 소단위전공 운영 지침(26.2.26.).json",
+      "attachment": {
+        "name": "국립부경대학교 소단위전공 운영 지침(26.2.26.).hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=79176"
+      }
+    }
+  },
+  {
+    "id": "additional_major_application_rules",
+    "recurring_schedule": "부전공·복수전공은 매 학기 개시 전에 총장이 정한 기간에 신청합니다. 정확한 날짜는 해당 학기의 부·복수전공 신청 공지를 확인해 주세요.",
+    "general_academic_policy": true,
+    "exclude_terms": [
+      "교직",
+      "대학원",
+      "타대학",
+      "신청서파일명"
+    ],
+    "terms": [
+      [
+        "복수전공",
+        "부전공"
+      ],
+      [
+        "신청",
+        "지원자격",
+        "지원조건",
+        "선발",
+        "동시이수",
+        "동시에이수",
+        "동시에할"
+      ]
+    ],
+    "answer": "「학사학위과정 운영 규정」 제28~29조에 따르면 신청일 기준 1개 학기 이상을 이수한 재학생·휴학생이 신청할 수 있습니다. 해당 학기 수료·졸업 예정자와 학사학위취득 유예 중인 학생은 제외합니다. 매 학기 개시 전 총장이 정한 기간에 학내 시스템에서 신청하며, 시험 또는 성적순 선발이 원칙이고 세부 기준은 학부·전공별로 정합니다. 제32조의 최소 이수 기준은 부전공 21학점, 복수전공 36학점입니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제28~32조 부전공·복수전공",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "additional_major_curriculum_structure",
+    "also_years": [
+      2026
+    ],
+    "document_fact": true,
+    "exclude_terms": [
+      "교직",
+      "대학원"
+    ],
+    "terms": [
+      [
+        "복수전공"
+      ],
+      [
+        "부전공"
+      ],
+      [
+        "동시",
+        "함께",
+        "둘다",
+        "중복"
+      ],
+      [
+        "이수",
+        "신청",
+        "할수"
+      ]
+    ],
+    "answer": "2026년 2월 전부개정 「다전공 설치 및 운영에 관한 지침」 제10조에 따르면 다전공은 주전공 또는 부전공·복수전공의 형태로 이수할 수 있습니다. 제10조 제1항 제2호는 '부전공 또는 복수전공'으로 표기합니다. 이 조항만으로 두 제도를 동시에 등록하거나 이수할 수 있는지를 단정할 수 없습니다.",
+    "source": {
+      "title": "국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.) 제10조",
+      "url": "https://www.pknu.ac.kr/rule/bylawsAndGuidelineView.do?bbsId=2&no=723740",
+      "dataset": "pknu_rule",
+      "published_at": "2026-03-10T00:00:00+09:00",
+      "capture_path": "files/rule/output/files/pknu_rule_bylaw/f6e4090de7cec58b/국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).hwp",
+      "capture_sha256": "819a0293ad70860d68d9cc94392120d0c8b993af0fa2a191dae7638d54df7a75",
+      "preprocessed_path": "preprocessed/rule/file/pknu_rule_bylaw/f6e4090de7cec58b/국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).json",
+      "attachment": {
+        "name": "국립부경대학교 다전공 설치 및 운영에 관한 지침(26.2.26.).hwp",
+        "url": "https://www.pknu.ac.kr/rule/ruleBoardDownload.do?no=80078"
+      }
+    }
+  },
+  {
+    "id": "early_graduation_application",
+    "terms": [
+      [
+        "조기졸업"
+      ],
+      [
+        "신청",
+        "조건",
+        "자격",
+        "요건"
+      ]
+    ],
+    "answer": "「학사학위과정 운영 규정」 제43조에 따르면 조기졸업 신청은 학사일정에 따른 기간에 학내 시스템에서 완료하고 소속 학부(과)장·전공주임 및 단과대학장의 승인을 받아야 합니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제43조 조기졸업 신청",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "retaking_credit_limits_and_exceptions",
+    "exclude_terms": [
+      "성적자율삭제",
+      "대학원",
+      "성적상한",
+      "최고성적"
+    ],
+    "terms": [
+      [
+        "재수강",
+        "재이수"
+      ],
+      [
+        "성적",
+        "등급",
+        "받은과목",
+        "횟수",
+        "이수학점",
+        "몇학점",
+        "학점제한"
+      ]
+    ],
+    "answer": "「학사학위과정 운영 규정」 제7조 제5항은 이미 학점을 취득한 과목의 재수강을 과목별 2회, 학기당 최대 12학점으로 제한합니다. F·FA 과목과 7학기 이상 이수자(편입생 3학기 이상, 건축학전공 9학기 이상 및 해당 편입생 5학기 이상)는 이 제한의 예외입니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제7조 재수강 제한",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "graduation_major_core_credit_requirement",
+    "general_academic_policy": true,
+    "exclude_terms": [
+      "대학원",
+      "편입",
+      "이수표",
+      "첨부",
+      "교과목목록"
+    ],
+    "terms": [
+      [
+        "졸업"
+      ],
+      [
+        "전공필수",
+        "전공공통",
+        "전공학점"
+      ]
+    ],
+    "answer": "국립부경대학교 학칙 제64조 제2항은 학사과정 전공과목의 이수 기준으로 전공공통·전공필수과목을 포함한 75~110학점 이상(건축학전공 120학점 이상)을 규정합니다. 본인 교육과정에서 이수하도록 정한 전공필수과목을 충족해야 하며, 세부 필수과목과 경과조치는 소속 전공과 적용 교육과정을 확인합니다.",
+    "source": {
+      "title": "국립부경대학교 학칙 제64조 제2항 전공과목 이수",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000153229&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2026-02-27T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/47d94468aa665886.html",
+      "capture_sha256": "62aecc2d322eed7162be1bda8f6ece9e68767ffc1b5db2d6e38758a9547f1d9e",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/47d94468aa665886.json"
+    }
+  },
+  {
+    "id": "undergraduate_leave_deadline_rules",
+    "recurring_schedule": "일반휴학은 해당 학기 수업일수의 3분의 1 이내에 신청할 수 있습니다. 병역·질병·임신·출산·육아·유학·창업·천재지변 등 규정상 사유가 있으면 증빙을 첨부해 기말고사 실시 전에 신청할 수 있습니다. 신입학·편입학 첫 학기의 휴학은 학칙 제46조에 정한 예외 사유로 제한됩니다.",
+    "exclude_terms": [
+      "대학원",
+      "복학",
+      "휴학기간제한",
+      "휴학연장"
+    ],
+    "terms": [
+      [
+        "휴학"
+      ],
+      [
+        "신청기간",
+        "신청기한",
+        "신청언제",
+        "언제신청",
+        "신청마감",
+        "접수기간",
+        "접수기한",
+        "첫학기"
+      ]
+    ],
+    "answer": "국립부경대학교 학칙 제46조에 따르면 일반휴학은 수업일수의 3분의 1 이내에 신청합니다. 병역·질병·임신·출산·육아·유학·창업·천재지변 등 규정상 사유는 증빙을 첨부해 해당 학기 기말고사 실시 전에 신청할 수 있습니다. 신입학 또는 편입학 후 첫 학기에는 병역·질병·임신·출산·육아·천재지변 사유에 한해 휴학할 수 있습니다.",
+    "source": {
+      "title": "국립부경대학교 학칙 제46조 휴학",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000153229&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2026-02-27T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/47d94468aa665886.html",
+      "capture_sha256": "62aecc2d322eed7162be1bda8f6ece9e68767ffc1b5db2d6e38758a9547f1d9e",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/47d94468aa665886.json"
+    }
+  },
+  {
+    "id": "student_return_application_and_deadline",
+    "recurring_schedule": "복학은 매 학기 휴·복학 신청일부터 수업일수 3분의 1선까지 신청합니다. 휴학이 만료된 뒤 복학이나 휴학연장을 신청하지 않으면 미복학 제적 처리될 수 있습니다.",
+    "exclude_terms": [
+      "휴학과복학",
+      "대학원",
+      "휴학기간제한"
+    ],
+    "terms": [
+      [
+        "복학"
+      ],
+      [
+        "신청",
+        "절차",
+        "승인",
+        "언제",
+        "기한",
+        "마감"
+      ]
+    ],
+    "answer": "국립부경대학교 휴·복학 안내에서 복학 신청 기간은 매 학기 휴·복학 신청일부터 수업일수 3분의 1선까지입니다. 휴학기간 만료 후 복학 또는 휴학연장을 신청하지 않으면 미복학 제적 처리될 수 있습니다. 인터넷 복학 신청은 부경포털의 학사행정정보시스템 → 학적 → 학적변동 → 복학신청에서 진행하고, 신청 후 학적표 조회에서 승인 여부를 확인합니다. 군제대복학은 증빙자료가 필요합니다.",
+    "source": {
+      "title": "휴ㆍ복학",
+      "url": "https://www.pknu.ac.kr/main/92",
+      "dataset": "pknu_main",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/json/pages/8916c0b36def.json",
+      "capture_sha256": "14a6c13d3f61ef480b142d4ddb1004ec129e96c8d7d829f2730359cba8fd1b35",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/pages/8916c0b36def.json"
+    }
+  },
+  {
+    "id": "grade_correction_after_confirmation",
+    "recurring_schedule": "성적 열람과 일반 이의신청은 해당 학기 학사일정에 정해진 기간을 따릅니다. 성적 제출 후 부득이한 사유로 정정할 때는 성적정정사유서와 증빙자료를 첨부해 성적확정일로부터 15일 이내에 신청해야 합니다. 졸업예정자의 최종 학기는 졸업 사정일 7일 전까지 신청해야 합니다.",
+    "exclude_terms": [
+      "대학원",
+      "자율삭제",
+      "석사",
+      "박사"
+    ],
+    "terms": [
+      [
+        "성적"
+      ],
+      [
+        "이의신청",
+        "정정",
+        "이의제기"
+      ],
+      [
+        "기간",
+        "언제",
+        "기한",
+        "방법",
+        "서류"
+      ]
+    ],
+    "answer": "학사학위과정 운영 규정에 따르면 성적 공개 기간과 별도로, 총장에게 성적을 제출한 뒤 부득이한 사유로 수정할 때는 성적정정사유서와 증빙자료를 첨부해 성적확정일로부터 15일 이내에 신청해야 합니다. 졸업예정자의 최종 학기는 졸업 사정일 7일 전까지 신청해야 합니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 성적 정정",
+      "url": "https://www.pknu.ac.kr/rule/searchSchRegAndRuleView.do?no=2094848",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "grade_deletion_scope_and_exclusions",
+    "exclude_terms": [
+      "대학원",
+      "비교",
+      "타대학의제도"
+    ],
+    "terms": [
+      [
+        "성적자율삭제",
+        "학점포기",
+        "성적포기"
+      ]
+    ],
+    "answer": "일상적으로 학점포기라고 부르는 제도의 공식 명칭은 성적자율삭제입니다. 국내외 타 대학에서 이수하고 본교의 동일과목으로 지정되지 않아 재수강할 수 없는 C+~D0 과목이 대상이며, 재학 중 총 6학점 이내로 신청할 수 있습니다. F등급 과목, 재수강할 수 있는 과목, 평점평균에 산입되지 않는 과목은 제외합니다. 6학기 이상 등록한 학생은 해당 과목의 성적 확정일로부터 5일 이내에 학부·학과 사무실을 거쳐 해당 단과대학 행정실에 신청합니다.",
+    "source": {
+      "title": "성적자율삭제",
+      "url": "https://www.pknu.ac.kr/main/244",
+      "dataset": "pknu_main",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/json/pages/0e6230387793.json",
+      "capture_sha256": "94b77b7682226a9cb7c0af6ad1090904b3558f57039d45887d2972e233ffee9c",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/pages/0e6230387793.json"
+    }
+  },
+  {
+    "id": "international_program_office_contact",
+    "exclude_terms": [
+      "신청방법",
+      "신청절차",
+      "제출서류",
+      "신청기간",
+      "모집기간",
+      "마감",
+      "외국인",
+      "입학",
+      "비자"
+    ],
+    "terms": [
+      [
+        "국제교류프로그램",
+        "국제화프로그램"
+      ],
+      [
+        "문의",
+        "연락",
+        "담당부서",
+        "어느부서"
+      ]
+    ],
+    "answer": "국립부경대학교 국제교류본부는 국제화 프로그램을 추진하고 교환학생·복수학위제 학생의 선발과 파견을 담당합니다. 관련 일반 문의는 국제교류본부 대표전화 051-629-6915로 하실 수 있습니다.",
+    "source": {
+      "title": "국제교류본부",
+      "url": "https://www.pknu.ac.kr/main/389",
+      "dataset": "pknu_main",
+      "published_at": null,
+      "capture_path": "files/pknu_main/대학소개/조직도/소개안내/json/pages/main_389.json",
+      "capture_sha256": "62794744770e41fea11e23786f28e7d200f498d63cfb2bd2ca46265ddac4e615",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학소개/조직도/소개안내/pages/main_389.json"
+    }
+  },
+  {
+    "id": "student_id_mobile_and_bank_card",
+    "exclude_terms": [
+      "도서관전용",
+      "재발급수수료",
+      "국제학생증"
+    ],
+    "terms": [
+      [
+        "학생증"
+      ],
+      [
+        "재발급",
+        "분실",
+        "잃어버렸",
+        "훼손",
+        "모바일",
+        "카드형"
+      ]
+    ],
+    "answer": "본교 학생증발급 안내에 따르면 바코드형·IC칩형 학생증의 일괄 발급은 중단되었으며, 모바일 QR 학생증을 사용합니다. 국립 부경대학교 포털 앱의 학생증 메뉴에서 확인할 수 있고 신규 학생증은 신학기 3월에 생성됩니다. 별도로 은행 제휴 카드형 학생증이 필요하면 본교 안내의 수협은행 부경점 발급 경로를 확인할 수 있습니다.",
+    "source": {
+      "title": "학생증발급",
+      "url": "https://www.pknu.ac.kr/main/114",
+      "dataset": "pknu_main",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학생생활/json/pages/6d0afb83c756.json",
+      "capture_sha256": "d4565a1b82f647a30d0cfba5fc572c492fe5e1df6b9b0801b766720e19695171",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학생생활/pages/6d0afb83c756.json"
+    }
+  },
+  {
+    "id": "applied_mathematics_2022_intake_in_history",
+    "year": 2022,
+    "terms": [
+      [
+        "응용수학과"
+      ],
+      [
+        "연혁"
+      ],
+      [
+        "입학정원",
+        "신입생정원"
+      ]
+    ],
+    "answer": "응용수학과 공식 연혁에는 입학정원이 2010년 40명, 2017년 감원 후 37명, 2022년 3월 1일 감원 후 34명으로 기록되어 있습니다. 따라서 2022년의 입학정원은 34명입니다.",
+    "source": {
+      "title": "연혁",
+      "url": "https://math.pknu.ac.kr/math/310",
+      "dataset": "math",
+      "published_at": null,
+      "capture_path": "files/department/자연과학대학/응용수학과/math/output/json/학과안내/41ab6035c79bdc95.json",
+      "capture_sha256": "d5bd1c3c0135b8d6b86d469a25b9efda65eae205df38532a4e38cf102747fe80",
+      "preprocessed_path": "preprocessed/math/json/학과안내/41ab6035c79bdc95.json"
+    }
+  },
+  {
+    "id": "alumni_registered_contact_update",
+    "terms": [
+      [
+        "졸업생",
+        "졸업자",
+        "이미졸업",
+        "졸업했",
+        "졸업후",
+        "졸업한"
+      ],
+      [
+        "연락처",
+        "전화번호",
+        "휴대폰",
+        "이메일",
+        "주소",
+        "개인정보"
+      ],
+      [
+        "변경",
+        "수정",
+        "바꾸",
+        "바꿔",
+        "정정"
+      ]
+    ],
+    "answer": "국립부경대학교 개인정보변경 안내는 졸업생이 학교에 등록된 연락처 등 개인정보를 변경할 때 학생서비스센터(051-629-5047)에 문의하도록 안내합니다.",
+    "source": {
+      "title": "개인정보변경",
+      "url": "https://www.pknu.ac.kr/main/248",
+      "dataset": "pknu_main",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사안내/json/pages/f349ce81f736.json",
+      "capture_sha256": "b782ff12df63d7aa9d037ab39f4913c91a83ad1cb36048afac6fe1bace370073",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사안내/pages/f349ce81f736.json"
+    }
+  },
+  {
+    "id": "national_scholarship_recurring_schedule",
+    "recurring_schedule": "국가장학금은 매 학기 한국장학재단 홈페이지에서 신청하며, 재학생은 1차 신청이 원칙입니다. 정확한 차수별 신청 기간은 한국장학재단과 학교의 등록·장학 공지에서 확인할 수 있습니다.",
+    "terms": [
+      [
+        "국가장학금"
+      ],
+      [
+        "신청기간",
+        "신청시기",
+        "신청언제",
+        "언제신청",
+        "접수기간",
+        "접수시기",
+        "신청방법"
+      ]
+    ],
+    "exclude_terms": [
+      "국가근로",
+      "근로장학",
+      "푸른등대",
+      "정확한날짜",
+      "이번학기",
+      "다음학기"
+    ],
+    "answer": "학교의 국가장학 안내에 따르면 국가장학금은 매 학기 한국장학재단 홈페이지에서 학생이 온라인으로 신청하며, 재학생은 1차 신청이 원칙입니다. 안내상 1학기는 11~12월, 2학기는 5~6월에 신청을 받으며, 정확한 차수별 기간은 한국장학재단과 학교의 등록·장학 공지에서 확인합니다.",
+    "source": {
+      "title": "국가장학",
+      "url": "https://www.pknu.ac.kr/main/307",
+      "dataset": "pknu_main",
+      "published_at": "2026-11-18T00:00:00+09:00",
+      "capture_path": "files/pknu_main/대학생활/학사정보/json/pages/e287a456e554.json",
+      "capture_sha256": "1e178f481838879dc4ce0a033b75e6b3eefd89676517eb80897d96640fee2faa",
+      "preprocessed_path": "preprocessed/pknu_main/json/대학생활/학사정보/pages/e287a456e554.json"
+    }
+  },
+  {
+    "id": "undergraduate_degree_deferral_application_period",
+    "terms": [
+      [
+        "졸업유예",
+        "학사학위취득유예"
+      ],
+      [
+        "신청기간",
+        "신청시기",
+        "언제신청",
+        "신청언제",
+        "신청하나요",
+        "신청해요",
+        "신청기한",
+        "신청마감"
+      ]
+    ],
+    "exclude_terms": [
+      "대학원",
+      "조기졸업",
+      "납부기간"
+    ],
+    "recurring_schedule": "학사학위취득유예는 매 학기 학사일정에 정해진 기간에 학내 시스템에서 신청합니다. 정확한 날짜는 해당 학기의 학사학위취득유예 신청 공지에서 확인할 수 있습니다.",
+    "answer": "학사학위과정 운영 규정 제42조에 따라 학사학위취득유예는 매 학기 학사일정에 정해진 기간에 학내 시스템에서 신청하고, 소속 학부(과)장·전공주임 및 단과대학장의 승인을 받아야 합니다.",
+    "source": {
+      "title": "국립부경대학교 학사학위과정 운영 규정 제42조(학사학위취득 유예)",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000143805&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/0dd46aaa1d77cfca.html",
+      "capture_sha256": "e8618a589363983ddea29b92781910a007c446aa67b13af08b77f1c5ecfe7f14",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/0dd46aaa1d77cfca.json"
+    }
+  },
+  {
+    "id": "undergraduate_major_transfer_recurring_period",
+    "terms": [
+      [
+        "전과"
+      ],
+      [
+        "신청기간",
+        "신청일정",
+        "신청시기",
+        "신청언제",
+        "언제신청",
+        "발표일",
+        "접수기간"
+      ]
+    ],
+    "exclude_terms": [
+      "대학원",
+      "편입학신청",
+      "타대학"
+    ],
+    "general_academic_policy": true,
+    "recurring_schedule": "전과는 매 학기 개시 전에 학교가 공고한 기간에 신청합니다. 신청 기간과 합격자 발표일은 해당 학기의 전과 공지에서 확인해 주세요.",
+    "answer": "국립부경대학교 전과에 관한 규정 제3~4조에 따라 전과는 매 학기 개시 전 공고한 기간에 실시합니다. 1개 학기 이상 이수한 학생이 신청할 수 있으며, 자유전공학부 학생은 전공을 배정받은 후 신청할 수 있습니다. 제8~9조에 따라 지정 기일까지 신청하고 단과대학장 선발과 총장 승인을 거칩니다.",
+    "source": {
+      "title": "국립부경대학교 전과에 관한 규정 제3~4조",
+      "url": "https://www.law.go.kr/LSW/schlPubRulInfoP.do?schlPubRulSeq=2200000143807&chrClsCd=010202&urlMode=schlPubRulLsInfoP",
+      "dataset": "pknu_rule",
+      "published_at": "2025-06-04T00:00:00+09:00",
+      "capture_path": "files/rule/output/html/pknu_rule_law/9a989bc262dfbb9b.html",
+      "capture_sha256": "f4fd18f3fc0f80ea2f862ccf497d5a9c1cc05752187d78c3fa85706e822c4a0e",
+      "preprocessed_path": "preprocessed/rule/html/pknu_rule_law/9a989bc262dfbb9b.json"
+    }
+  },
+  {
+    "id": "taiwan_scholarship_2022_application_documents",
+    "year": 2022,
+    "document_fact": true,
+    "terms": [
+      [
+        "대만장학금"
+      ],
+      [
+        "신청서류",
+        "제출서류",
+        "지원서류",
+        "내야할서류",
+        "필요한서류",
+        "서류체크리스트"
+      ]
+    ],
+    "exclude_terms": [
+      "합격후",
+      "합격자제출서류",
+      "최종선발후",
+      "추천서양식",
+      "파일명"
+    ],
+    "answer": "2022년 대만장학금 선발 안내 첨부의 '6. 제출 서류'에 따른 당시 신청 서류입니다.\n- 중문 대만장학금 신청서 1부\n- 여권 또는 국적 증명서 사본 1부\n- 최종학력증명서 1부\n- 지원 과정에 맞는 전 학년 성적증명서 사본 1부(학교가 발급한 4.5 만점 환산 GPA)\n- 화어문능력시험(TOCFL) Band B 또는 C 성적증명서와 합격확인서 사본(영어전용 학위과정은 안내에 따라 공인영어성적 또는 영어전용학과 입증서류로 대체 가능)\n- 대만 소재 대학 입학신청 증명서류 사본 1부\n- 추천인이 봉인하고 친필 서명한 추천서 2부",
+    "source": {
+      "title": "(~3/31) (국립국제교육원) 2022 대만장학금 장학생 선발 안내",
+      "url": "https://japanese.pknu.ac.kr/japanese/4348?action=view&no=9929712",
+      "dataset": "japanese",
+      "published_at": "2022-02-03T00:00:00+09:00",
+      "capture_path": "files/department/인문사회과학대학/일어일문학부/japanese/output/files/교육과정/a02a972dec438960/(붙임4)2022년+대만장학금+장학생+선발+안내.pdf",
+      "capture_sha256": "9659a6323eb458605da2220951c94a14f5243d5ed8450a5aafdf975acc6efda6",
+      "preprocessed_path": "preprocessed/japanese/files/pdf/교육과정/a02a972dec438960/(붙임4)2022년+대만장학금+장학생+선발+안내.json",
+      "attachment": {
+        "name": "(붙임4)2022년+대만장학금+장학생+선발+안내.pdf",
+        "url": "https://japanese.pknu.ac.kr/boardDownload.do?no=7933833"
+      }
+    }
+  },
+  {
+    "id": "transfer_2026_second_term_application_notice",
+    "also_years": [
+      2026
+    ],
+    "academic_term": [
+      2026,
+      "2"
+    ],
+    "document_fact": true,
+    "terms": [
+      [
+        "전과"
+      ],
+      [
+        "신청방법",
+        "신청경로",
+        "어디서신청",
+        "신청은어느시스템",
+        "어떤시스템",
+        "신청기간",
+        "신청일정",
+        "발표일",
+        "결과조회"
+      ]
+    ],
+    "exclude_terms": [
+      "대학원",
+      "전과신청취소",
+      "최신",
+      "최근"
+    ],
+    "answer": "2026학년도 2학기 전과 신청 안내문 기준입니다. 부경포털 → 학사행정정보시스템 → 학사정보 → 학적 → 학적변동 → 전과신청으로 온라인 신청했으며 오프라인 서류 제출은 없었습니다. 당시 신청 기간은 2026년 7월 13일 09:00부터 7월 15일 18:00까지였고, 전과 허가는 7월 31일, 학생 개인별 승인 결과 조회는 8월 1일 학사행정정보시스템에서 진행하도록 안내됐습니다.",
+    "source": {
+      "title": "2026학년도 2학기 전과 신청 안내",
+      "url": "https://www.pknu.ac.kr/main/163?action=view&no=725293",
+      "dataset": "pknu_notice",
+      "published_at": "2026-06-23T00:00:00+09:00",
+      "capture_path": "files/pknu_main/커뮤니티/공지사항/학사안내/files/cf4e9286c36d436b/pdf/(붙임3)2026-2학기 전과 신청 안내문.pdf",
+      "capture_sha256": "2ba5e9b6a9a0d9e8eb735d3b733ac42a0acea13457253fd7442a4a4c205117ad",
+      "attachment": {
+        "name": "(붙임3)2026-2학기 전과 신청 안내문.pdf",
+        "url": "https://www.pknu.ac.kr/boardDownload.do?no=80195"
+      }
     }
   }
 ]

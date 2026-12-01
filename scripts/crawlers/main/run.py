@@ -129,6 +129,8 @@ def main() -> int:
     board_scope.add_argument("--all-board-pages", action="store_true",
                              help="Collect all list pages, including notices, reusing existing results")
     parser.add_argument("--full-resync", action="store_true")
+    parser.add_argument("--fail-on-partial", action="store_true",
+                        help="Fail scheduled ingestion when a route/collector has collection failures.")
     parser.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     args = parser.parse_args()
     if args.year < 2000 or args.year > 2100 or args.board_pages < 1:
@@ -161,7 +163,21 @@ def main() -> int:
     print(json.dumps({"report": report_path.relative_to(ROOT).as_posix(),
                       "status": report["status"], "routes": report["routes"]},
                      ensure_ascii=False))
-    return int(report["status"] == "failed")
+    return int(report["status"] == "failed" or (args.fail_on_partial and has_collection_failures(report)))
+
+
+def has_collection_failures(value) -> bool:
+    """Do not acknowledge state for partial/attachment failures; deferred review is separate."""
+    if isinstance(value, dict):
+        if value.get("status") in {"failed", "partial_success"}:
+            return True
+        if any(isinstance(value.get(key), (int, float)) and value[key] > 0
+               for key in ("failed", "failed_count", "attachments_failed")):
+            return True
+        return any(has_collection_failures(item) for item in value.values())
+    if isinstance(value, list):
+        return any(has_collection_failures(item) for item in value)
+    return False
 
 
 if __name__ == '__main__':

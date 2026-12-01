@@ -1,76 +1,131 @@
 name: Crawl update
 
-# 매일 00:00 UTC(=09:00 KST)에 학교 사이트를 증분 크롤링하고,
-# 전처리 -> 벡터화 -> Supabase 적재 -> 우선순위(priority_score) 재계산까지 실행한다.
-# 수동으로도 Actions 탭에서 "Run workflow"로 즉시 실행할 수 있다.
-#
-# 필요한 저장소 시크릿: DATABASE_URL (Supabase Postgres 연결 문자열)
+# Every active department and registered main-site category, plus all regulations,
+# every day at 03:00 KST. Syllabi and explicitly disabled routes are excluded.
+# Every partition runs each day; there is no date-based rotation.
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
     inputs:
       recent_pages:
-        description: "게시판별 최소 몇 페이지를 볼지 (보통 3. 학교 공지는 새 글이 이어지면 최대 20페이지까지 자동으로 더 봄)"
+        description: "각 게시판에서 매일 확인할 최근 목록 페이지 수 (전체 사이트 범위, 과거 전체 재수집 아님)"
         required: false
         default: "3"
 
 permissions:
   contents: write
 
+# Serialize whole daily runs, and keep collection/DB jobs within a run sequential.
 concurrency:
   group: crawl-update
   cancel-in-progress: false
 
 jobs:
-  crawl:
+  plan:
     runs-on: ubuntu-latest
-    # 60 was enough for a normal day; the first run after an outage also
-    # pages past the usual 3 pages (pknu_notice gap fill).
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v4
-
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Plan all enabled non-syllabus collection scopes
+        id: plan
+        run: |
+          matrix="$(python -m scripts.vectorization.daily_update --plan)"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
+  update:
+    needs: plan
+    name: Update ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SCOPE: ${{ matrix.scope }}
+      PARTITION: ${{ matrix.partition }}
+      CATEGORY: ${{ matrix.category }}
+      RECENT_PAGES: ${{ inputs.recent_pages || '3' }}
+    steps:
+      # Each partition must see the state committed by the preceding partition,
+      # rather than the workflow event's original SHA (main categories share state).
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Install system dependencies (Korean OCR)
         run: |
           sudo apt-get update
           sudo apt-get install -y tesseract-ocr tesseract-ocr-kor
-
       - name: Install Python dependencies
         run: pip install -r backend/requirements.txt
-
-      - name: Crawl + preprocess + vectorize + load (all datasets)
+      - name: Crawl + preprocess + vectorize + load this scope
+        timeout-minutes: 320
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        # Scheduled runs have no inputs, so they fall back to 3 pages.
-        run: python scripts/vectorization/preprocessing_pipeline_recent.py --dataset all --recent-pages "${{ inputs.recent_pages || '3' }}"
-
-      - name: Recompute priority scores
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          HWP_EXTRACT_TIMEOUT_SECONDS: "600"
+        run: >-
+          python -m scripts.vectorization.daily_update
+          --scope "$SCOPE" --partition "$PARTITION" --category "$CATEGORY"
+          --recent-pages "$RECENT_PAGES"
+          --completed-file "$RUNNER_TEMP/completed-scopes.txt"
+      - name: Commit only successfully loaded crawl state
+        if: always()
         run: |
-          python scripts/priority/department/update_priorities.py
-          python scripts/priority/rule/update_priorities.py
-          python scripts/priority/rag/update_main_priorities.py --dataset all
-
-      - name: Commit updated crawl state
-        run: |
+          python -m scripts.vectorization.daily_update --stage-completed-state \
+            --scope "$SCOPE" --completed-file "$RUNNER_TEMP/completed-scopes.txt"
+          git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          # All crawl state lives in state/ (department files follow the registry
-          # storage_path, e.g. state/department/<college>/<department>/<dataset>.json).
-          # Backups and lock files there are git-ignored.
-          git add -- state
-          git diff --cached --quiet && exit 0
-          git commit -m "chore(crawler): update crawl state [skip ci]"
-          # A PR merged during the run makes a plain push fail; on 2026-11-14 and 11-16
-          # the state was lost that way and the next day re-processed the same posts.
+          git commit -m "chore(crawler): update completed crawl state [skip ci]"
           for attempt in 1 2 3; do
             git pull --rebase && git push && exit 0
             sleep $((attempt * 10))
           done
           exit 1
+      - name: Preserve completion evidence on failure
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crawl-state-${{ matrix.id }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            ${{ runner.temp }}/completed-scopes.txt
+            state/
+
+  priorities:
+    needs: [plan, update]
+    # Refresh once even after a partially successful collection day; never prevent
+    # previously loaded crawl states from being committed when priorities time out.
+    if: ${{ always() && needs.plan.result == 'success' && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Refresh priorities once after daily ingestion
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python scripts/priority/rule/update_priorities.py
+          python scripts/priority/department/update_priorities.py
+          python scripts/priority/rag/update_main_priorities.py --dataset pknu_notice
+          python scripts/priority/rag/update_main_priorities.py --dataset pknu_main

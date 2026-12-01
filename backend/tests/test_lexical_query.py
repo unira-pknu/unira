@@ -11,6 +11,11 @@ def lexical(question):
 
 
 class LexicalFallbackTests(unittest.TestCase):
+    def test_named_volunteer_center_does_not_trigger_a_broad_volunteering_query(self):
+        self.assertEqual(lexical("사회 봉사 리더십 센터는 동아리 봉사를 지원하나요?"),
+                         '사회봉사리더십센터 OR "사회 봉사 리더십 센터"')
+        self.assertIn('"봉사활동 학점"', lexical("사회봉사과목 교양 학점은?"))
+
     def test_voluntary_grade_deletion_uses_the_official_topic(self):
         expected = '자율삭제 OR "성적 자율삭제" OR "성적 자율 삭제"'
         for question in ("성적자율삭제 평점", "성적 빼기 신청한 과목", "학점 포기 기록"):

@@ -67,9 +67,12 @@ _GENERIC_ADMIN = frozenset({
 })
 _TITLE_PHRASES = (
     ("모의", "토익"),
+    ("캡스톤", "디자인"),
     ("영어", "말하기", "대회"),
     ("지역", "인재", "7", "급"),
     ("다문화", "탈북", "학생"),
+    ("pbs", "영상", "공모전"),
+    ("dfc", "프로젝트"),
     ("교양", "강좌", "공모전"),
     ("학점", "교류"),
     ("교류", "수학"),
@@ -163,7 +166,7 @@ def notice_number(url: str) -> int:
 
 def rank_notices(term_rows: Dict[str, List[Dict[str, object]]], *, published_year: int | None = None,
                  title_year: int | None = None, event_month: tuple[int, int] | None = None,
-                 phrase_terms: frozenset[str] = frozenset()) -> List[str]:
+                 phrase_terms: frozenset[str] = frozenset(), latest_topic: bool = False) -> List[str]:
     """URLs of the best-matching notices, best first, at most ANCHOR_NOTICES.
 
     `term_rows` maps each term to the source rows (needing "url" and
@@ -180,7 +183,8 @@ def rank_notices(term_rows: Dict[str, List[Dict[str, object]]], *, published_yea
     matched_terms: Dict[str, set[str]] = {}
     for term, rows in term_rows.items():
         urls = {str(row.get("url") or "") for row in rows if row.get("url")}
-        if not urls or len(urls) > MAX_TERM_DF or len(rows) >= TERM_FETCH_LIMIT:
+        if not urls or ((len(urls) > MAX_TERM_DF or len(rows) >= TERM_FETCH_LIMIT)
+                        and not (latest_topic and term in phrase_terms)):
             continue
         weights[term] = math.log(_TOTAL_NOTICES / len(urls))
         for row in rows:
@@ -199,7 +203,11 @@ def rank_notices(term_rows: Dict[str, List[Dict[str, object]]], *, published_yea
     for url, title in title_by_url.items():
         scores[url] = sum(weight for term, weight in weights.items()
                           if term.lower() in title.lower() or term in (matched_terms[url] & phrase_terms))
-    if (title_year or event_month) and (matched := {url for url, terms in matched_terms.items() if terms & phrase_terms}):
+    matched = {url for url, terms in matched_terms.items() if terms & phrase_terms}
+    if latest_topic:
+        return sorted((url for url in matched if postings[url]),
+                      key=lambda url: (max(postings[url]), scores[url], notice_number(url)), reverse=True)[:ANCHOR_NOTICES]
+    if (title_year or event_month) and matched:
         # A year/subject-specific phrase outranks an accidental rare title word.
         scores = {url: score for url, score in scores.items() if url in matched}
     best = max(scores.values())

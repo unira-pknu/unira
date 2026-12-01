@@ -32,15 +32,18 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import Dict, List
 
 from openai import OpenAI
 
 from .openai_params import completion_options
-from .query_plan import QuestionPlan, canonical_lookup_query, finish_plan, graduation_and_scholarship_queries, rule_plan
+from .query_plan import (
+    QuestionPlan, canonical_lookup_query, finish_plan, graduation_and_scholarship_queries, independent_policy_queries, rule_plan,
+)
 from .query_transform import normalize_search_terms
 from .course_identity import is_course_list, is_single_offering_question
-from .document_focus import tuition_row_key
+from .document_focus import keep_document_query, tuition_row_key
 from .reviewed_campus_sources import matching_sources
 from .office_directory import lookup as office_lookup
 
@@ -108,11 +111,14 @@ def plan_question(
     if plan.route != "search":
         logger.info("structured query plan: %s", plan.model_dump(mode="json"))
         return plan
-    if (graduation_and_scholarship_queries(plan.resolved_question) or canonical_lookup_query(plan.resolved_question)
+    if (graduation_and_scholarship_queries(plan.resolved_question) or independent_policy_queries(plan.resolved_question)
+            or canonical_lookup_query(plan.resolved_question)
             or is_course_list(plan.resolved_question) or is_single_offering_question(plan.resolved_question)
+            or keep_document_query(plan.resolved_question)
             or tuition_row_key(plan.resolved_question)
             or (plan.resolved_question != question and office_lookup(plan.resolved_question))
-            or matching_sources(plan.resolved_question)):
+            or (not re.search(r"그리고|또한|별도로|아울러|각각", plan.resolved_question)
+                and matching_sources(plan.resolved_question))):
         result = finish_plan(plan, question, [plan.resolved_question])
         logger.info("structured query plan: %s", result.model_dump(mode="json"))
         return result

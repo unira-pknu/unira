@@ -18,12 +18,16 @@ from .faculty import profile_homepage
 from .freshness import current_term_label, today_kst
 from .grounding import miscited_numbers, unsupported_numbers
 from .answer_scope import cited_rows, scholarship_rows, scope_fallback, scope_problems
-from .query_plan import MERIT_SCHOLARSHIP, graduation_and_scholarship_queries
+from .query_plan import MERIT_SCHOLARSHIP, conditions_for, graduation_and_scholarship_queries, purpose_for
 
 logger = logging.getLogger(__name__)
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 _NUMBER_CHECK_FALLBACK = "관련 정보를 찾을 수 없습니다."
+_SPECIFIC_SCHEDULE_TIME = re.compile(
+    r"오늘|지금|현재|최신|최근|올해|금년|내년|작년|재작년|지난\s*해|"
+    r"(?<!\d)\d{1,2}\s*(?:월|차|학기)|(?<!\d)20\d{2}(?!\d)"
+)
 
 
 class CompletionLimitReached(RuntimeError):
@@ -69,7 +73,7 @@ def _source_content(row: Dict[str, Any], max_chars_per_chunk: int, question: str
     metadata = row.get("metadata") or {}
     if row.get("_syllabus") or metadata.get("reviewed_campus_source"):
         return _truncate(content, 4000)
-    if row.get("_faculty_profile") and len(content) <= PROTECTED_BLOCK_MAX_CHARS:
+    if (row.get("_faculty_profile") or row.get("_faculty_card")) and len(content) <= PROTECTED_BLOCK_MAX_CHARS:
         return content
     if not metadata.get("doc_title") and row.get("title"):
         metadata = {**metadata, "doc_title": row["title"]}
@@ -190,6 +194,39 @@ def _posted_date(metadata: Dict[str, Any]) -> str:
     return ""
 
 
+def _recurring_schedule_guidance(question: str, rows: List[Dict[str, Any]]) -> str:
+    """Preserve one scoped, reviewed standing rule for a generic schedule request."""
+    if purpose_for(question) != "deadline" or _SPECIFIC_SCHEDULE_TIME.search(question):
+        return ""
+    conditions = conditions_for(question)
+    if conditions.kind != "search" or conditions.year or conditions.term:
+        return ""
+    if rows and len((rows[0].get("metadata") or {}).get("request_coverage") or []) > 1:
+        return ""
+    matches = []
+    for index, row in enumerate(rows, 1):
+        metadata = row.get("metadata") or {}
+        local = metadata.get("query_conditions") or {}
+        if local.get("kind", "search") != "search" or local.get("year") or local.get("term"):
+            continue
+        if (metadata.get("request_purpose", "deadline") == "deadline"
+                and metadata.get("reviewed_campus_source")
+                and (guidance := metadata.get("recurring_schedule"))):
+            sentences = re.split(r"(?<=[.!?])\s+(?=[가-힣])", guidance)
+            matches.append(" ".join(f"{sentence} [{index}]" for sentence in sentences))
+    return matches[0] if len(matches) == 1 else ""
+
+
+def _with_recurring_schedule(answer: str, guidance: str, question: str) -> str:
+    if not guidance:
+        return answer
+    if not answer or answer in {_NUMBER_CHECK_FALLBACK, scope_fallback(question)}:
+        return guidance
+    if answer.startswith(guidance):
+        return answer
+    return f"{guidance}\n\n{answer}"
+
+
 def build_user_message(
     question: str,
     rows: List[Dict[str, Any]],
@@ -223,6 +260,13 @@ def build_user_message(
     comparison_note = ("## 비교 대상\n" + json.dumps(comparison, ensure_ascii=False)
                        + "\n모든 대상의 동일 항목·적용 시점에 직접 근거가 있을 때만 같거나 다르다고 결론 내리세요. "
                        "한쪽 근거만 있으면 확인되는 쪽과 비교 미확인 부분을 구분하세요.\n\n") if comparison else ""
+    guidance = _recurring_schedule_guidance(question, rows)
+    schedule_note = (
+        "\n- 다음 상시 안내는 시스템이 최종 답변 첫 문단에 붙입니다. 중복하지 말고, 확인된 회차별 날짜나 "
+        "그 밖에 요청된 사실만 덧붙이세요. 날짜는 같은 문장에서 적용 학기·차수와 함께 출처를 인용하고 "
+        "종료 여부를 구분하세요. 덧붙일 사실이 없다면 '관련 정보를 찾을 수 없습니다.'만 출력하세요.\n"
+        f"  상시 안내: {guidance}"
+    ) if guidance else ""
     return (
         f"## 오늘 날짜\n{today.isoformat()} ({current_term_label(today)})\n\n"
         "## 사용자 질문\n"
@@ -264,7 +308,7 @@ def build_user_message(
         "과거 일정이나 운행 조건을 답할 때는 근거에서 확인한 적용 학기·연도를 같은 항목에 밝히고, 현재 적용 여부가 확인되지 않으면 명시하세요. "
         "오늘보다 이전에 끝난 신청 기간을 인용할 때는 이미 종료된 과거 일정이라고 명시하세요. "
         "게시일만으로 현재 접수 중이라고 판단하거나, 과거 기간을 현재 신청 가능한 기간처럼 안내하지 마세요."
-        + format_note + document_note
+        + format_note + document_note + schedule_note
     )
 
 
@@ -307,6 +351,7 @@ def generate_answer(
     chat_history: Optional[List[Dict[str, str]]] = None,
 ) -> str:
     messages = build_messages(system_prompt, question, rows, max_chars_per_chunk, chat_history)
+    guidance = _recurring_schedule_guidance(question, rows)
     logger.info(
         "generation: start model=%s source_count=%d max_chars_per_chunk=%d history_turns=%d",
         model,
@@ -320,12 +365,14 @@ def generate_answer(
         # This consumes the same single repair pass as evidence correction.
         answer = _complete(openai_client, model, _limit_retry_messages(messages), temperature, max_tokens, timeout,
                            budget_multiplier=2)
-        return _validated_revision(answer, rows, max_chars_per_chunk, question=question)
+        answer = _validated_revision(answer, rows, max_chars_per_chunk, question=question)
+        return _with_recurring_schedule(answer, guidance, question)
     problems = _answer_problems(answer, rows, max_chars_per_chunk, question=question)
     if not problems:
-        return answer
+        return _with_recurring_schedule(answer, guidance, question)
     revised = _complete(openai_client, model, _retry_messages(messages, answer, problems), temperature, max_tokens, timeout)
-    return _validated_revision(revised, rows, max_chars_per_chunk, question=question)
+    answer = _validated_revision(revised, rows, max_chars_per_chunk, question=question)
+    return _with_recurring_schedule(answer, guidance, question)
 
 
 def stream_answer(
@@ -348,6 +395,7 @@ def stream_answer(
     screen can swap out what it already showed. Always ends with ("final", answer).
     """
     messages = build_messages(system_prompt, question, rows, max_chars_per_chunk, chat_history)
+    guidance = _recurring_schedule_guidance(question, rows)
     logger.info(
         "generation: stream start model=%s source_count=%d history_turns=%d",
         model,
@@ -364,6 +412,7 @@ def stream_answer(
         answer = _complete(openai_client, model, _limit_retry_messages(messages), temperature, max_tokens, timeout,
                            budget_multiplier=2)
         answer = _validated_revision(answer, rows, max_chars_per_chunk, question=question)
+        answer = _with_recurring_schedule(answer, guidance, question)
         yield "replace", answer
         yield "final", answer
         return
@@ -373,8 +422,10 @@ def stream_answer(
         yield "revising", ""
         answer = _complete(openai_client, model, _retry_messages(messages, answer, problems), temperature, max_tokens, timeout)
         answer = _validated_revision(answer, rows, max_chars_per_chunk, question=question)
-        yield "replace", answer
-    yield "final", answer
+    final = _with_recurring_schedule(answer, guidance, question)
+    if problems or final != answer:
+        yield "replace", final
+    yield "final", final
 
 
 def _validated_revision(answer: str, rows: List[Dict[str, Any]], max_chars_per_chunk: int, *, question: str = "") -> str:
