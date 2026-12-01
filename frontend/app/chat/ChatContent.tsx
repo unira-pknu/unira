@@ -540,7 +540,9 @@ function AnswerContent({ content }: { content: string }) {
       className="flex flex-col gap-2.5 text-xs leading-7 sm:text-sm sm:leading-7"
       style={{ color: "var(--clr-text)" }}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={answerMarkdownComponents}>
+      {/* singleTilde: false — 답변의 범위 표기("11:00~20:00", "2~3인")가 둘 이상이면
+          그 사이가 취소선으로 그려졌다. 취소선은 "~~두 개~~"일 때만. */}
+      <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkBreaks]} components={answerMarkdownComponents}>
         {normalizeAnswerMarkdown(content)}
       </ReactMarkdown>
     </div>
