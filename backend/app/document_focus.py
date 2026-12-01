@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from .query_transform import attendance_credit_question, normalize_search_terms
 
@@ -435,3 +436,52 @@ def meal_date_mismatch(question: str, title: str, published_at: str) -> bool:
     # An early January menu can be posted in December of the previous year.
     return bool(len(years) == 1 and published and abs(int(published[2]) - target[0]) < 11
                 and published[1] not in years)
+
+
+# The main homepage's 학사일정 page (main/31) is stored as one run-on line:
+# "…논문 심사 완료. 시작 2026-12-11 / 종료 2026-12-11 . 2026학년도 학사일정:
+# 제2학기 기말고사. 시작 2026-12-14 / 종료 2026-12-20 . …". Each event's
+# dates follow its name, so the model read the 12-11 right before "기말고사"
+# as the exam date (measured 2026-12-01). Chunk overlap also repeats
+# fragments whose names are cut off ("3선. 시작 …").
+_CALENDAR_EVENT = re.compile(
+    r"(\d{4}학년도)\s*학사일정\s*:\s*([^.:\n]+?)\s*\.\s*시작\s*(\d{4}-\d{2}-\d{2})\s*/\s*종료\s*(\d{4}-\d{2}-\d{2})\s*\."
+)
+_WEEKDAYS = "월화수목금토일"
+
+
+def _dated(day: str) -> str:
+    try:
+        return f"{day}({_WEEKDAYS[date.fromisoformat(day).weekday()]})"
+    except ValueError:
+        return day
+
+
+def calendar_listing(content: str) -> str:
+    """One "- 행사: 시작 ~ 종료" line per event of a run-on calendar page.
+
+    Fragments without their "학사일정:" prefix are overlap leftovers whose
+    name is cut off; the full event is listed elsewhere, so they are dropped.
+    Other text is returned unchanged.
+    """
+    events = list(_CALENDAR_EVENT.finditer(content))
+    if len(events) < 2:
+        return content
+    head, marker, _body = content.partition("본문:")
+    if not marker:
+        head = ""
+    seen: set[tuple[str, str, str]] = set()
+    lines: list[str] = []
+    years: list[str] = []
+    for match in events:
+        year, name, start, end = match.groups()
+        key = (name.strip(), start, end)
+        if key in seen:
+            continue
+        seen.add(key)
+        if year not in years:
+            years.append(year)
+        period = _dated(start) if start == end else f"{_dated(start)} ~ {_dated(end)}"
+        lines.append(f"- {key[0]}: {period}")
+    title = f"{'·'.join(years)} 학사일정 (행사: 날짜)"
+    return f"{head}본문: {title}\n" + "\n".join(lines)

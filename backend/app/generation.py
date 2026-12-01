@@ -13,6 +13,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 from openai import OpenAI
 
 from .openai_params import completion_options
+from .document_focus import calendar_listing
 from .evidence_context import PROTECTED_BLOCK_MAX_CHARS, select_evidence
 from .faculty import profile_homepage
 from .freshness import current_term_label, today_kst
@@ -69,7 +70,7 @@ def _format_score(value: Any) -> str:
 def _source_content(row: Dict[str, Any], max_chars_per_chunk: int, question: str = "") -> str:
     # Syllabus retrieval already selected an evidence window inside an exact
     # offering. A generic 500-character cutoff can remove the table values.
-    content = str(row.get("content") or "")
+    content = calendar_listing(str(row.get("content") or ""))
     metadata = row.get("metadata") or {}
     if row.get("_syllabus") or metadata.get("reviewed_campus_source"):
         return _truncate(content, 4000)
