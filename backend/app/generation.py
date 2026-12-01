@@ -72,7 +72,7 @@ def _source_content(row: Dict[str, Any], max_chars_per_chunk: int, question: str
     # offering. A generic 500-character cutoff can remove the table values.
     content = calendar_listing(str(row.get("content") or ""))
     metadata = row.get("metadata") or {}
-    if row.get("_syllabus") or metadata.get("reviewed_campus_source"):
+    if row.get("_syllabus") or row.get("_menu_day") or row.get("_whole_page") or metadata.get("reviewed_campus_source"):
         return _truncate(content, 4000)
     if (row.get("_faculty_profile") or row.get("_faculty_card")) and len(content) <= PROTECTED_BLOCK_MAX_CHARS:
         return content

@@ -27,6 +27,7 @@ from .freshness import (
     query_term,
     says_this_term,
     seed_slots,
+    today_kst,
 )
 from . import department_focus, document_focus, title_anchor
 from .excerpts import _score, _search_terms
@@ -1642,6 +1643,66 @@ def _title_anchor_chunks(
     return extra
 
 
+def _menu_day_chunks(
+    client: Client,
+    rpc_names: List[str],
+    embedding: List[float],
+    query_text: str,
+    query_terms: list[tuple[str, tuple[str, ...]]],
+    priority_weight: float,
+    dataset_priority_weight: float,
+    source_kind_weight: float,
+) -> List[Dict[str, Any]]:
+    """The asked day's column of the weekly cafeteria menu, as one row.
+
+    "오늘 학식 메뉴 뭐야?" names no cafeteria or date, so the exact-menu path
+    below never ran and the guide PDF answered instead (2026-12-01)."""
+    if "match_pknu_main_documents" not in rpc_names:
+        return []
+    target = document_focus.menu_target_date(query_text, today_kst())
+    if target is None:
+        return []
+    source_table, chunk_table = FOCUSED_DOCUMENT_TABLES["match_pknu_main_documents"]
+    try:
+        menus = (
+            client.table(source_table).select("id, title, metadata")
+            .eq("status", "active").ilike("title", "%식단표%").limit(1000).execute()
+        ).data or []
+    except Exception:
+        logger.warning("retrieval: weekly menu lookup failed", exc_info=True)
+        return []
+    covering = [
+        row for row in menus
+        if document_focus.menu_week_covers(str(row.get("title") or ""),
+                                           str((row.get("metadata") or {}).get("published_at") or ""), target)
+    ]
+    if not covering:
+        logger.info("retrieval: weekly menu target=%s found=0", target)
+        return []
+    newest = max(covering, key=lambda row: (str((row.get("metadata") or {}).get("published_at") or ""), row["id"]))
+    fetched = _fetch_notice_chunks(client, source_table, chunk_table, [newest["id"]])
+    if fetched is None:
+        return []
+    rows = sorted(
+        _notice_chunk_rows("match_pknu_main_documents", *fetched, embedding, query_text, query_terms,
+                           priority_weight, dataset_priority_weight, source_kind_weight),
+        key=lambda row: int(row.get("chunk_index") or 0),
+    )
+    bodies = [str(row.get("content") or "").split("\n본문:", 1)[-1] for row in rows]
+    try:
+        digest = document_focus.menu_day_digest(bodies, target, query_text, document_focus.meal_facility(query_text))
+    except Exception:
+        # A new page layout must not fail the whole answer; fall back to the usual search.
+        logger.warning("retrieval: weekly menu parse failed source=%s", newest["id"], exc_info=True)
+        return []
+    logger.info("retrieval: weekly menu target=%s source=%s digest_chars=%d", target, newest["id"], len(digest))
+    if not rows or not digest:
+        return []
+    head = str(rows[0].get("content") or "").split("\n본문:", 1)[0]
+    row = {**rows[0], "content": f"{head}\n본문: {digest}", "_focused_document": True, "_menu_day": True}
+    return [row]
+
+
 def _focused_document_chunks(
     client: Client,
     rpc_names: List[str],
@@ -1766,7 +1827,7 @@ def _focused_document_chunks(
 _DEPARTMENT_GUIDE_TOPICS = (
     (re.compile(r"교수"), ("교수",)),
     (re.compile(r"사무실|위치|오시는|찾아가|건물|연락처|전화|팩스"), ("오시는", "찾아오", "위치", "연락처")),
-    (re.compile(r"졸업\s*(?:요건|조건|학점|기준)"), ("졸업요건",)),
+    (re.compile(r"졸업\s*(?:요건|조건|학점|기준|자격|인증)|졸업.{0,15}(?:토익|TOEIC|TOPCIT|캡스톤)", re.I), ("졸업요건",)),
     (re.compile(r"교육\s*과정|교과\s*과정|커리큘럼|전공\s*(?:필수|공통)|필수\s*과목|공통\s*과목"), ("교육과정", "교과과정")),
 )
 DEPARTMENT_GUIDE_SOURCES = 4
@@ -1817,9 +1878,41 @@ def _department_guide_chunks(
         )
         if _dedupe_key(row) not in present
     ]
+    if "졸업요건" in words:
+        extra = _whole_graduation_pages(extra)
     logger.info("retrieval: department guide dataset=%s words=%s sources=%d added=%d",
                 department, words, len(ids), len(extra))
     return extra
+
+
+# A department's 졸업요건 page is short (ce: 3 chunks), but the reranker kept
+# only the credit table for "컴퓨터공학과 졸업요건" and dropped the chunk with
+# 캡스톤디자인 Ⅰ·Ⅱ and the 26학번 TOEIC·TOPCIT requirements (2026-12-02).
+# Such a page joins as one whole passage that is always kept.
+WHOLE_GUIDE_PAGE_CHUNKS = 6
+WHOLE_GUIDE_PAGE_CHARS = 4000
+
+
+def _whole_graduation_pages(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    by_source: Dict[str, List[Dict[str, Any]]] = {}
+    for row in rows:
+        by_source.setdefault(str(row.get("source_id") or ""), []).append(row)
+    result: List[Dict[str, Any]] = []
+    for source_rows in by_source.values():
+        title = str(source_rows[0].get("title") or (source_rows[0].get("metadata") or {}).get("doc_title") or "")
+        if "졸업요건" not in title or len(source_rows) > WHOLE_GUIDE_PAGE_CHUNKS:
+            result.extend(source_rows)
+            continue
+        ordered = sorted(source_rows, key=lambda row: int(row.get("chunk_index") or 0))
+        body = document_focus.merge_overlapping(
+            [str(row.get("content") or "").split("\n본문:", 1)[-1] for row in ordered])
+        if len(body) > WHOLE_GUIDE_PAGE_CHARS:
+            result.extend(source_rows)
+            continue
+        head = str(ordered[0].get("content") or "").split("\n본문:", 1)[0]
+        result.append({**ordered[0], "content": f"{head}\n본문: {body}",
+                       "_focused_document": True, "_whole_page": True})
+    return result
 
 
 # Recurring notices are re-posted every term ("2025-1학기 본수강신청 안내",
@@ -2543,7 +2636,10 @@ def _search(
                 metadata_filters={name: (per_rpc_metadata_filters or {}).get(name, metadata_filter or {}) for name in rpc_names},
             )
         )
-        focused = _focused_document_chunks(
+        focused = _menu_day_chunks(
+            client, rpc_names, embedding, query_text or "", query_terms,
+            priority_weight, dataset_priority_weight, source_kind_weight,
+        ) + _focused_document_chunks(
             client, rpc_names, embedding, candidates, query_text or "", query_terms,
             priority_weight, dataset_priority_weight, source_kind_weight,
             {name: (per_rpc_metadata_filters or {}).get(name, metadata_filter or {}) for name in rpc_names},
