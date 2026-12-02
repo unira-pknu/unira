@@ -101,9 +101,12 @@ function chatTitleFromQuestion(question: string): string {
 }
 
 /** persisted chat row id (uuid v4) */
-/** 손가락으로 쓰는 화면(휴대폰·태블릿)이면 true. 마우스가 있는 컴퓨터는 창 크기와 상관없이 false. */
+/** 휴대폰이면 true: 터치 화면이면서 기기 화면의 짧은 변이 600px 미만.
+ *  태블릿(가장 작은 iPad mini도 744px)은 false라 Enter로 보낸다 — 시연용 패드에서 Enter가 줄바꿈이 됐다.
+ *  창 너비가 아니라 기기 화면 크기라 컴퓨터에서 창을 좁혀도 바뀌지 않는다. */
 function usesTouchKeyboard(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  if (typeof window === "undefined" || !window.matchMedia("(hover: none) and (pointer: coarse)").matches) return false;
+  return Math.min(window.screen.width, window.screen.height) < 600;
 }
 
 function isPersistedChatId(id: string): boolean {
@@ -2035,8 +2038,8 @@ export default function ChatContent() {
         <div className="flex-shrink-0 px-3 pb-3 sm:px-5 sm:pb-4 flex flex-col gap-1.5 sm:gap-2">
           <div className="glass-input flex items-end rounded-xl sm:rounded-2xl px-3 sm:px-4 py-1.5 sm:py-2 shadow-sm gap-1.5 sm:gap-2">
             {/* 텍스트 입력: 답변 중에도 다음 질문을 미리 쓸 수 있다(보내기만 막힘).
-                컴퓨터는 Enter 보내기·Shift+Enter 줄바꿈, 휴대폰은 Shift가 없어 Enter 줄바꿈·버튼으로 보내기.
-                휴대폰 판단은 화면 너비가 아니라 터치 화면 여부: 너비(isMobile)로 보면 컴퓨터에서
+                컴퓨터·태블릿은 Enter 보내기·Shift+Enter 줄바꿈, 휴대폰은 Shift가 없어 Enter 줄바꿈·버튼으로 보내기.
+                휴대폰 판단은 창 너비가 아니라 기기(usesTouchKeyboard): 창 너비(isMobile)로 보면 컴퓨터에서
                 창을 좁혔을 때도 Enter가 줄바꿈이 됐다. */}
             <textarea
               ref={inputRef}
