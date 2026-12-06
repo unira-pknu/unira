@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "marinesports",
-  "updated_at": "2026-11-30T11:18:03+09:00",
+  "updated_at": "2026-12-06T19:34:19+09:00",
   "items": {
     "http://marinesports.pknu.ac.kr/marinesports/2041": {
       "source_id": "http://marinesports.pknu.ac.kr/marinesports/2041",
@@ -18,12 +18,12 @@
       "source_id": "http://marinesports.pknu.ac.kr/marinesports/8004",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-15T11:55:43+09:00",
+      "last_seen_at": "2026-12-06T19:31:34+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 20,
+      "last_no": 21,
       "name": "학부 공지사항",
-      "updated_at": "2026-11-15T11:55:43+09:00"
+      "updated_at": "2026-12-06T19:31:34+09:00"
     },
     "http://marinesports.pknu.ac.kr/marinesports/2042": {
       "source_id": "http://marinesports.pknu.ac.kr/marinesports/2042",

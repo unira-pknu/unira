@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "biotech",
-  "updated_at": "2026-12-01T17:35:08+09:00",
+  "updated_at": "2026-12-06T17:44:15+09:00",
   "items": {
     "http://biotech.pknu.ac.kr/biotech/4159": {
       "source_id": "http://biotech.pknu.ac.kr/biotech/4159",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-12-01T17:33:20+09:00",
+      "last_seen_at": "2026-12-06T17:42:39+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 341,
+      "last_no": 342,
       "name": "학과",
-      "updated_at": "2026-12-01T17:33:20+09:00"
+      "updated_at": "2026-12-06T17:42:39+09:00"
     },
     "http://biotech.pknu.ac.kr/biotech/4160": {
       "source_id": "http://biotech.pknu.ac.kr/biotech/4160",
