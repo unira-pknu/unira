@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "kukmun",
-  "updated_at": "2026-12-06T19:21:51+09:00",
+  "updated_at": "2026-12-07T20:14:34+09:00",
   "items": {
     "http://kukmun.pknu.ac.kr/korean/7767": {
       "source_id": "http://kukmun.pknu.ac.kr/korean/7767",
@@ -29,12 +29,12 @@
       "source_id": "http://kukmun.pknu.ac.kr/korean/5186",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-12-06T18:42:49+09:00",
+      "last_seen_at": "2026-12-07T19:21:25+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 300,
+      "last_no": 301,
       "name": "학부공지사항",
-      "updated_at": "2026-12-06T18:42:49+09:00"
+      "updated_at": "2026-12-07T19:21:25+09:00"
     },
     "http://kukmun.pknu.ac.kr/korean/5187": {
       "source_id": "http://kukmun.pknu.ac.kr/korean/5187",

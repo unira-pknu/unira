@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "safety",
-  "updated_at": "2026-12-06T20:24:25+09:00",
+  "updated_at": "2026-12-07T21:25:26+09:00",
   "items": {
     "http://safety.pknu.ac.kr/safety/3580": {
       "source_id": "http://safety.pknu.ac.kr/safety/3580",
@@ -40,12 +40,12 @@
       "source_id": "http://safety.pknu.ac.kr/safety/2088",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-12-06T20:23:35+09:00",
+      "last_seen_at": "2026-12-07T21:24:26+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 249,
+      "last_no": 250,
       "name": "Q & A",
-      "updated_at": "2026-12-06T20:23:35+09:00"
+      "updated_at": "2026-12-07T21:24:26+09:00"
     }
   }
 }
