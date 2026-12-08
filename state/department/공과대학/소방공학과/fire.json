@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "fire",
-  "updated_at": "2026-12-07T19:04:28+09:00",
+  "updated_at": "2026-12-09T00:34:28+09:00",
   "items": {
     "http://fire.pknu.ac.kr/fire/867": {
       "source_id": "http://fire.pknu.ac.kr/fire/867",

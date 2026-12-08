@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "stat",
-  "updated_at": "2026-12-07T21:31:12+09:00",
+  "updated_at": "2026-12-09T03:06:02+09:00",
   "items": {
     "http://stat.pknu.ac.kr/stat/279": {
       "source_id": "http://stat.pknu.ac.kr/stat/279",

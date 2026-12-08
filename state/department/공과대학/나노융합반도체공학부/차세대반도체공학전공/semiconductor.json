@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "semiconductor",
-  "updated_at": "2026-12-07T21:26:54+09:00",
+  "updated_at": "2026-12-09T03:01:26+09:00",
   "items": {
     "https://semiconductor.pknu.ac.kr/semiconductor/6018": {
       "source_id": "https://semiconductor.pknu.ac.kr/semiconductor/6018",

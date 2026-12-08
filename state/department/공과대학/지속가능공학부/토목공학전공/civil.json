@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "civil",
-  "updated_at": "2026-12-07T18:23:57+09:00",
+  "updated_at": "2026-12-08T23:52:30+09:00",
   "items": {
     "http://civil.pknu.ac.kr/civil/5329": {
       "source_id": "http://civil.pknu.ac.kr/civil/5329",
@@ -18,12 +18,12 @@
       "source_id": "http://civil.pknu.ac.kr/civil/5344",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-11-24T13:10:18+09:00",
+      "last_seen_at": "2026-12-08T23:50:38+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 216,
+      "last_no": 217,
       "name": "취업게시판",
-      "updated_at": "2026-11-24T13:10:18+09:00"
+      "updated_at": "2026-12-08T23:50:38+09:00"
     },
     "http://civil.pknu.ac.kr/civil/5345": {
       "source_id": "http://civil.pknu.ac.kr/civil/5345",

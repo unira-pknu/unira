@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
   "dataset": "college",
-  "updated_at": "2026-12-07T18:26:28+09:00",
+  "updated_at": "2026-12-08T23:54:59+09:00",
   "items": {
     "https://college.pknu.ac.kr/college/801": {
       "source_id": "https://college.pknu.ac.kr/college/801",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-12-07T18:25:06+09:00",
+      "last_seen_at": "2026-12-08T23:53:36+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 294,
+      "last_no": 295,
       "name": "공지사항",
-      "updated_at": "2026-12-07T18:25:06+09:00"
+      "updated_at": "2026-12-08T23:53:36+09:00"
     },
     "https://college.pknu.ac.kr/college/7918": {
       "source_id": "https://college.pknu.ac.kr/college/7918",

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "safety",
-  "updated_at": "2026-12-07T21:25:26+09:00",
+  "updated_at": "2026-12-09T03:00:01+09:00",
   "items": {
     "http://safety.pknu.ac.kr/safety/3580": {
       "source_id": "http://safety.pknu.ac.kr/safety/3580",

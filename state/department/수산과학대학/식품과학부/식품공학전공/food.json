@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "food",
-  "updated_at": "2026-12-07T19:10:41+09:00",
+  "updated_at": "2026-12-09T00:37:47+09:00",
   "items": {
     "https://food.pknu.ac.kr/food/7400": {
       "source_id": "https://food.pknu.ac.kr/food/7400",

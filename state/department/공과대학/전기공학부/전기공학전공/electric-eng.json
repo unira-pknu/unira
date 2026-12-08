@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "dataset": "electric-eng",
-  "updated_at": "2026-12-07T18:51:58+09:00",
+  "updated_at": "2026-12-09T00:22:08+09:00",
   "items": {
     "http://electric-eng.pknu.ac.kr/electric-eng/8038": {
       "source_id": "http://electric-eng.pknu.ac.kr/electric-eng/8038",
@@ -18,12 +18,12 @@
       "source_id": "http://electric-eng.pknu.ac.kr/electric-eng/4066",
       "slug": "",
       "content_hash": "",
-      "last_seen_at": "2026-12-06T18:16:25+09:00",
+      "last_seen_at": "2026-12-09T00:21:12+09:00",
       "miss_count": 0,
       "status": "active",
-      "last_no": 530,
+      "last_no": 531,
       "name": "커뮤니티",
-      "updated_at": "2026-12-06T18:16:25+09:00"
+      "updated_at": "2026-12-09T00:21:12+09:00"
     },
     "http://electric-eng.pknu.ac.kr/electric-eng/4080": {
       "source_id": "http://electric-eng.pknu.ac.kr/electric-eng/4080",
